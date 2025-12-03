@@ -3,9 +3,19 @@ import { defineStore } from 'pinia'
 
 export const useCandidateStore = defineStore('candidates', () => {
   const candidates = ref([])
+  const activeCandidateId = ref(null)
+  const votedCandidateIds = ref(JSON.parse(localStorage.getItem('voted_candidates') || '[]'))
 
   const sortedCandidates = computed(() => {
     return [...candidates.value].sort((a, b) => b.votes - a.votes)
+  })
+
+  const activeCandidate = computed(() => {
+    return candidates.value.find(c => c.id === activeCandidateId.value)
+  })
+
+  const hasVotedForActive = computed(() => {
+    return activeCandidateId.value && votedCandidateIds.value.includes(activeCandidateId.value)
   })
 
   async function fetchCandidates() {
@@ -16,6 +26,18 @@ export const useCandidateStore = defineStore('candidates', () => {
       }
     } catch (error) {
       console.error('Failed to fetch candidates:', error)
+    }
+  }
+
+  async function fetchStatus() {
+    try {
+      const response = await fetch('/api/status')
+      if (response.ok) {
+        const data = await response.json()
+        activeCandidateId.value = data.activeCandidateId
+      }
+    } catch (error) {
+      console.error('Failed to fetch status:', error)
     }
   }
 
@@ -38,6 +60,8 @@ export const useCandidateStore = defineStore('candidates', () => {
   }
 
   async function vote(id) {
+    if (votedCandidateIds.value.includes(id)) return
+
     try {
       const response = await fetch('/api/vote', {
         method: 'POST',
@@ -52,17 +76,55 @@ export const useCandidateStore = defineStore('candidates', () => {
         if (index !== -1) {
           candidates.value[index] = updatedCandidate
         }
+        
+        // Track vote locally
+        votedCandidateIds.value.push(id)
+        localStorage.setItem('voted_candidates', JSON.stringify(votedCandidateIds.value))
+      } else {
+        const error = await response.json()
+        alert(error.error || 'Failed to vote')
       }
     } catch (error) {
       console.error('Failed to vote:', error)
     }
   }
 
+  async function setActiveCandidate(id) {
+    try {
+      const response = await fetch('/api/admin/active', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ id })
+      })
+      if (response.ok) {
+        const data = await response.json()
+        activeCandidateId.value = data.activeCandidateId
+      }
+    } catch (error) {
+      console.error('Failed to set active candidate:', error)
+    }
+  }
+
   // Poll for updates every 2 seconds
-  setInterval(fetchCandidates, 2000)
+  setInterval(() => {
+    fetchCandidates()
+    fetchStatus()
+  }, 2000)
   
   // Initial fetch
   fetchCandidates()
+  fetchStatus()
 
-  return { candidates, sortedCandidates, addCandidate, vote }
+  return { 
+    candidates, 
+    sortedCandidates, 
+    activeCandidateId,
+    activeCandidate,
+    hasVotedForActive,
+    addCandidate, 
+    vote,
+    setActiveCandidate
+  }
 })

@@ -3,7 +3,7 @@ import { useCandidateStore } from '../stores/candidates'
 import { storeToRefs } from 'pinia'
 
 const store = useCandidateStore()
-const { sortedCandidates } = storeToRefs(store)
+const { activeCandidate, hasVotedForActive } = storeToRefs(store)
 const { vote } = store
 </script>
 
@@ -14,22 +14,31 @@ const { vote } = store
       <p>Apoie o melhor talento deixando seu like.</p>
     </div>
 
-    <div v-if="sortedCandidates.length === 0" class="empty-state">
-      <p>Nenhum candidato ainda. Seja o primeiro a participar!</p>
-      <RouterLink to="/register" class="cta-button">Inscreva-se Agora</RouterLink>
-    </div>
-
-    <div v-else class="grid">
-      <div v-for="candidate in sortedCandidates" :key="candidate.id" class="card">
-        <div class="card-image" :style="{ backgroundImage: `url(${candidate.photo || 'https://via.placeholder.com/300?text=No+Photo'})` }"></div>
+    <div v-if="activeCandidate" class="active-container">
+      <div class="card active-card">
+        <div class="card-image" :style="{ backgroundImage: `url(${activeCandidate.photo || 'https://via.placeholder.com/300?text=No+Photo'})` }"></div>
         <div class="card-content">
-          <h2>{{ candidate.name }}</h2>
-          <p class="talent">{{ candidate.talent }}</p>
-          <button @click="vote(candidate.id)" class="vote-btn">
-            ❤️ {{ candidate.votes }} Curtidas
+          <h2>{{ activeCandidate.name }}</h2>
+          <p class="talent">{{ activeCandidate.talent }}</p>
+          <button 
+            @click="vote(activeCandidate.id)" 
+            class="vote-btn"
+            :class="{ voted: hasVotedForActive }"
+            :disabled="hasVotedForActive"
+          >
+            <span v-if="hasVotedForActive">✅ Votado</span>
+            <span v-else>❤️ Votar</span>
           </button>
+          <p class="vote-count">{{ activeCandidate.votes }} votos</p>
         </div>
       </div>
+      <p class="live-indicator">🔴 AO VIVO AGORA</p>
+    </div>
+
+    <div v-else class="waiting-state">
+      <div class="loader"></div>
+      <h2>Aguardando o próximo candidato...</h2>
+      <p>Fique atento ao palco!</p>
     </div>
   </div>
 </template>
@@ -49,71 +58,71 @@ h1 {
   -webkit-text-fill-color: transparent;
 }
 
-.empty-state {
+.active-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.active-card {
+  width: 100%;
+  max-width: 400px;
+  transform: scale(1.05);
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  border: 2px solid var(--primary);
+}
+
+.live-indicator {
+  color: #ef4444;
+  font-weight: bold;
+  letter-spacing: 2px;
+  animation: pulse 2s infinite;
+}
+
+.waiting-state {
   text-align: center;
   padding: 4rem;
   background: var(--surface);
   border-radius: 1rem;
   border: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
 }
 
-.cta-button {
+.loader {
+  width: 48px;
+  height: 48px;
+  border: 5px solid var(--surface-card);
+  border-bottom-color: var(--primary);
+  border-radius: 50%;
   display: inline-block;
-  margin-top: 1rem;
-  padding: 0.75rem 1.5rem;
-  background: var(--primary);
-  color: white;
-  text-decoration: none;
-  border-radius: 0.5rem;
-  font-weight: 600;
-  transition: background 0.2s;
+  box-sizing: border-box;
+  animation: rotation 1s linear infinite;
 }
 
-.cta-button:hover {
-  background: var(--primary-hover);
+@keyframes rotation {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 2rem;
-  padding-bottom: 2rem;
-}
-
-@media (max-width: 640px) {
-  .header {
-    margin-bottom: 2rem;
-  }
-
-  h1 {
-    font-size: 2rem;
-  }
-
-  .grid {
-    grid-template-columns: 1fr; /* Full width cards on mobile */
-    gap: 1rem;
-  }
-
-  .card-image {
-    height: 250px; /* Taller images on mobile */
-  }
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
 }
 
 .card {
   background: var(--surface);
   border-radius: 1rem;
   overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
   border: 1px solid var(--border);
 }
 
-.card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 10px 20px -5px rgb(0 0 0 / 0.2);
-}
-
 .card-image {
-  height: 200px;
+  height: 300px;
   background-size: cover;
   background-position: center;
   background-color: var(--surface-card);
@@ -124,19 +133,19 @@ h1 {
 }
 
 h2 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   margin-bottom: 0.25rem;
 }
 
 .talent {
   color: var(--text-secondary);
-  margin-bottom: 1rem;
-  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+  font-size: 1.1rem;
 }
 
 .vote-btn {
   width: 100%;
-  padding: 0.75rem;
+  padding: 1rem;
   background: var(--surface-card);
   color: var(--text-main);
   border-radius: 0.5rem;
@@ -146,16 +155,42 @@ h2 {
   align-items: center;
   gap: 0.5rem;
   transition: all 0.2s;
+  font-size: 1.2rem;
 }
 
-.vote-btn:hover {
+.vote-btn:hover:not(:disabled) {
   background: rgba(236, 72, 153, 0.1);
   color: var(--secondary);
 }
 
-.vote-btn:active {
+.vote-btn:active:not(:disabled) {
   transform: scale(0.95);
   background: var(--secondary);
   color: white;
+}
+
+.vote-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  color: var(--primary);
+}
+
+.vote-count {
+  text-align: center;
+  margin-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .header {
+    margin-bottom: 2rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
 }
 </style>

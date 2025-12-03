@@ -16,17 +16,46 @@ app.use(express.json());
 
 // Initialize DB if not exists
 if (!fs.existsSync(DB_FILE)) {
-  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [] }, null, 2));
+  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [], activeCandidateId: null }, null, 2));
 }
 
 // Helper to read/write DB
-const readDb = () => JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+const readDb = () => {
+  const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
+  // Ensure activeCandidateId exists in legacy DBs
+  if (data.activeCandidateId === undefined) {
+    data.activeCandidateId = null;
+  }
+  return data;
+};
 const writeDb = (data) => fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
 
 // API Routes
 app.get('/api/candidates', (req, res) => {
   const db = readDb();
   res.json(db.candidates);
+});
+
+app.get('/api/status', (req, res) => {
+  const db = readDb();
+  res.json({ activeCandidateId: db.activeCandidateId });
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const { password } = req.body;
+  if (password === 'admin123') {
+    res.json({ success: true });
+  } else {
+    res.status(401).json({ error: 'Invalid password' });
+  }
+});
+
+app.post('/api/admin/active', (req, res) => {
+  const { id } = req.body;
+  const db = readDb();
+  db.activeCandidateId = id;
+  writeDb(db);
+  res.json({ activeCandidateId: id });
 });
 
 app.post('/api/candidates', (req, res) => {
@@ -44,6 +73,12 @@ app.post('/api/candidates', (req, res) => {
 app.post('/api/vote', (req, res) => {
   const { id } = req.body;
   const db = readDb();
+  
+  // Only allow voting for active candidate
+  if (db.activeCandidateId !== id) {
+    return res.status(403).json({ error: 'Voting is not active for this candidate' });
+  }
+
   const candidate = db.candidates.find(c => c.id === id);
   
   if (candidate) {

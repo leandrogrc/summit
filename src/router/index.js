@@ -13,6 +13,16 @@ const router = createRouter({
       path: '/register',
       name: 'register',
       component: () => import('../views/RegisterView.vue')
+    },
+    {
+      path: '/admin',
+      name: 'admin-login',
+      component: () => import('../views/AdminLogin.vue')
+    },
+    {
+      path: '/admin/dashboard',
+      name: 'admin-dashboard',
+      component: () => import('../views/AdminDashboard.vue')
     }
   ]
 })
