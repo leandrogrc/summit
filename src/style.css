@@ -1,0 +1,48 @@
+:root {
+  --background: #0f172a;
+  --surface: #1e293b;
+  --surface-card: #334155;
+  --primary: #8b5cf6;
+  --primary-hover: #7c3aed;
+  --secondary: #ec4899;
+  --text-main: #f8fafc;
+  --text-secondary: #94a3b8;
+  --border: #475569;
+  
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  
+  color-scheme: dark;
+  color: var(--text-main);
+  background-color: var(--background);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Better touch targets for mobile */
+button, a {
+  touch-action: manipulation;
+}
+
+input, textarea {
+  font-family: inherit;
+}
