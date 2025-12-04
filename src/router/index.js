@@ -23,6 +23,11 @@ const router = createRouter({
       path: '/admin/dashboard',
       name: 'admin-dashboard',
       component: () => import('../views/AdminDashboard.vue')
+    },
+    {
+      path: '/live',
+      name: 'live',
+      component: () => import('../views/LiveView.vue')
     }
   ]
 })

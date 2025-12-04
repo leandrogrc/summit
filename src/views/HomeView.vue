@@ -64,7 +64,7 @@ const handleVote = () => {
             :class="{ voted: hasVotedForActive }"
             :disabled="hasVotedForActive || selectedStars === 0"
           >
-            <span v-if="hasVotedForActive">✅ Votado</span>
+            <span v-if="hasVotedForActive">✅ Votou</span>
             <span v-else>Votar</span>
           </button>
           

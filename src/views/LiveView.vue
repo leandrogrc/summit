@@ -1,0 +1,420 @@
+<script setup>
+import { useCandidateStore } from '../stores/candidates'
+import { storeToRefs } from 'pinia'
+import { computed } from 'vue'
+
+const store = useCandidateStore()
+const { activeCandidate } = storeToRefs(store)
+
+const backgroundImage = computed(() => {
+  return activeCandidate.value?.photo 
+    ? `url(${activeCandidate.value.photo})` 
+    : 'none'
+})
+</script>
+
+<template>
+  <div class="live-view">
+    <!-- Portrait Warning Overlay -->
+    <div class="portrait-warning">
+      <div class="warning-content">
+        <div class="rotate-icon">⟳</div>
+        <h1>Gire seu dispositivo</h1>
+        <p>Esta visualização foi otimizada para telas horizontais.</p>
+      </div>
+    </div>
+
+    <transition name="fade" mode="out-in">
+      <div v-if="activeCandidate" class="content-wrapper" key="active">
+        <!-- Background with blur effect -->
+        <div class="background-blur" :style="{ backgroundImage: backgroundImage }"></div>
+        <div class="overlay"></div>
+        
+        <div class="main-content">
+          <div class="left-panel">
+            <div class="status-badge">
+              <span class="pulse">●</span> AO VIVO
+            </div>
+            
+            <div class="info-group">
+              <h1 class="name">{{ activeCandidate.name }}</h1>
+              <h2 class="talent">{{ activeCandidate.talent }}</h2>
+            </div>
+            
+            <div class="voting-cta">
+              <p class="cta-text">Votação Aberta</p>
+              <p class="cta-subtext">Acesse o app para votar agora!</p>
+              <div class="stars-decoration">
+                <span v-for="i in 5" :key="i" class="star">★</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="right-panel">
+            <div class="image-frame">
+              <img :src="activeCandidate.photo || 'https://via.placeholder.com/800x800?text=No+Photo'" :alt="activeCandidate.name" class="candidate-image" />
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div v-else class="waiting-screen" key="waiting">
+        <div class="waiting-content">
+          <div class="logo-container">
+            <h1>Prodap Summit</h1>
+            <p>Show de Talentos</p>
+          </div>
+          <div class="loader-container">
+            <div class="loader"></div>
+          </div>
+          <p class="waiting-text">Aguardando o próximo candidato...</p>
+        </div>
+      </div>
+    </transition>
+  </div>
+</template>
+
+<style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+
+.live-view {
+  width: 100%;
+  height: 80vh;
+  background-color: #0f172a;
+  color: white;
+  overflow: hidden;
+  font-family: 'Outfit', sans-serif;
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* Portrait Warning Styles */
+.portrait-warning {
+  display: none; /* Hidden by default */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: #0f172a;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+}
+
+.warning-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.rotate-icon {
+  font-size: 4rem;
+  animation: rotate 2s infinite ease-in-out;
+}
+
+.portrait-warning h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #fbbf24;
+}
+
+.portrait-warning p {
+  color: #cbd5e1;
+  font-size: 1.2rem;
+}
+
+@keyframes rotate {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(-90deg); }
+  50% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Show warning only on portrait screens */
+@media (orientation: portrait) {
+  .portrait-warning {
+    display: flex;
+  }
+  
+  /* Hide main content when warning is shown to prevent scrolling/interaction */
+  .content-wrapper, .waiting-screen {
+    display: none !important;
+  }
+}
+
+.content-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  box-sizing: border-box;
+}
+
+.background-blur {
+  position: absolute;
+  top: -10%;
+  left: -10%;
+  width: 120%;
+  height: 120%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(60px) brightness(0.4);
+  z-index: 0;
+  opacity: 0.6;
+}
+
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 70% 50%, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.95) 100%);
+  z-index: 1;
+}
+
+.main-content {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  width: 100%;
+  max-width: 1800px;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.left-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  animation: slideInLeft 0.8s ease-out;
+  min-width: 0; /* Prevent flex item from overflowing */
+  padding-right: 1rem;
+}
+
+.right-panel {
+  flex: 0 0 auto; /* Don't grow, don't shrink arbitrarily */
+  width: 45%; /* Fixed percentage width */
+  max-width: 600px; /* Max width cap */
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: slideInRight 0.8s ease-out;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+  padding: 0.5rem 1.5rem;
+  border-radius: 2rem;
+  font-weight: 800;
+  font-size: clamp(1rem, 1.5vw, 1.5rem);
+  letter-spacing: 0.1em;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  align-self: flex-start;
+  margin-bottom: clamp(1rem, 3vh, 3rem);
+  backdrop-filter: blur(10px);
+}
+
+.pulse {
+  animation: pulse 1.5s infinite;
+}
+
+.name {
+  font-size: clamp(3rem, 7vw, 6rem); /* Reduced max size slightly */
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(to right, #ffffff, #e2e8f0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  word-wrap: break-word;
+}
+
+.talent {
+  font-size: clamp(1.5rem, 3vw, 3rem);
+  font-weight: 300;
+  color: #94a3b8;
+  margin-bottom: clamp(2rem, 5vh, 5rem);
+}
+
+.voting-cta {
+  background: rgba(255, 255, 255, 0.05);
+  padding: clamp(1.5rem, 2vw, 2.5rem);
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  width: fit-content;
+  max-width: 100%; /* Ensure it doesn't overflow */
+}
+
+.cta-text {
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+  font-weight: 600;
+  color: #fbbf24;
+  margin-bottom: 0.5rem;
+}
+
+.cta-subtext {
+  font-size: clamp(1rem, 1.5vw, 1.5rem);
+  color: #cbd5e1;
+  margin-bottom: 1rem;
+}
+
+.stars-decoration {
+  color: #fbbf24;
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+  letter-spacing: 0.5rem;
+}
+
+.image-frame {
+  position: relative;
+  width: 100%;
+  height: auto;
+  max-height: 80vh; /* Limit height */
+  aspect-ratio: 3/4;
+  border-radius: 2rem;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  border: 4px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.candidate-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 10s ease;
+}
+
+.image-frame:hover .candidate-image {
+  transform: scale(1.05);
+}
+
+/* Waiting Screen */
+.waiting-screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+}
+
+.waiting-content {
+  text-align: center;
+  animation: fadeIn 1s ease-out;
+}
+
+.logo-container h1 {
+  font-size: clamp(3rem, 6vw, 6rem);
+  font-weight: 800;
+  background: linear-gradient(to right, #ec4899, #8b5cf6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.5rem;
+}
+
+.logo-container p {
+  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+  color: #94a3b8;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 4rem;
+}
+
+.loader-container {
+  margin-bottom: 3rem;
+  display: flex;
+  justify-content: center;
+}
+
+.loader {
+  width: clamp(60px, 10vw, 100px);
+  height: clamp(60px, 10vw, 100px);
+  border: 6px solid rgba(255, 255, 255, 0.1);
+  border-left-color: #ec4899;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.waiting-text {
+  font-size: clamp(1.2rem, 2vw, 1.8rem);
+  color: #cbd5e1;
+  animation: pulse 2s infinite;
+}
+
+/* Animations */
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-50px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(50px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.5s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* Responsive adjustments for smaller screens if needed, 
+   though this is targeted for TV */
+@media (max-width: 1024px) and (orientation: landscape) {
+  .main-content {
+    flex-direction: row;
+    gap: 1rem;
+  }
+  
+  .name {
+    font-size: clamp(2.5rem, 5vw, 4rem);
+  }
+  
+  .right-panel {
+    width: 40%;
+  }
+}
+</style>
