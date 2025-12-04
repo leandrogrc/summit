@@ -5,6 +5,7 @@ export const useCandidateStore = defineStore('candidates', () => {
   const candidates = ref([])
   const activeCandidateId = ref(null)
   const votingUrl = ref('')
+  const votingEndsAt = ref(null)
   const votedCandidateIds = ref(JSON.parse(localStorage.getItem('voted_candidates') || '[]'))
 
   const sortedCandidates = computed(() => {
@@ -37,6 +38,7 @@ export const useCandidateStore = defineStore('candidates', () => {
         const data = await response.json()
         activeCandidateId.value = data.activeCandidateId
         votingUrl.value = data.votingUrl || ''
+        votingEndsAt.value = data.votingEndsAt
       }
     } catch (error) {
       console.error('Failed to fetch status:', error)
@@ -125,6 +127,7 @@ export const useCandidateStore = defineStore('candidates', () => {
       if (response.ok) {
         const data = await response.json()
         activeCandidateId.value = data.activeCandidateId
+        votingEndsAt.value = data.votingEndsAt
       }
     } catch (error) {
       console.error('Failed to set active candidate:', error)
@@ -169,6 +172,7 @@ export const useCandidateStore = defineStore('candidates', () => {
     activeCandidate,
     hasVotedForActive,
     votingUrl,
+    votingEndsAt,
     addCandidate, 
     vote,
     setActiveCandidate,

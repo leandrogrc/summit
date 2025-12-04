@@ -1,24 +1,51 @@
 <script setup>
 import { useCandidateStore } from '../stores/candidates'
 import { storeToRefs } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 
 const store = useCandidateStore()
-const { activeCandidate, hasVotedForActive } = storeToRefs(store)
+const { activeCandidate, hasVotedForActive, votingEndsAt } = storeToRefs(store)
 const { vote } = store
 
 const selectedStars = ref(0)
 const hoverStars = ref(0)
+const timeLeft = ref(0)
+const timerInterval = ref(null)
 
 const averageRating = computed(() => {
   if (!activeCandidate.value || !activeCandidate.value.votes) return 0
-  // If totalStars is missing (legacy data), assume 0 or handle gracefully
   const total = activeCandidate.value.totalStars || 0
   return (total / activeCandidate.value.votes).toFixed(1)
 })
 
+const isVotingDisabled = computed(() => {
+  return hasVotedForActive.value || timeLeft.value <= 0
+})
+
+const updateTimer = () => {
+  if (votingEndsAt.value) {
+    const remaining = Math.max(0, Math.ceil((votingEndsAt.value - Date.now()) / 1000))
+    timeLeft.value = remaining
+  } else {
+    timeLeft.value = 0
+  }
+}
+
+watch(votingEndsAt, () => {
+  updateTimer()
+})
+
+onMounted(() => {
+  updateTimer()
+  timerInterval.value = setInterval(updateTimer, 1000)
+})
+
+onUnmounted(() => {
+  if (timerInterval.value) clearInterval(timerInterval.value)
+})
+
 const handleVote = () => {
-  if (selectedStars.value > 0) {
+  if (selectedStars.value > 0 && !isVotingDisabled.value) {
     vote(activeCandidate.value.id, selectedStars.value)
   }
 }
@@ -27,8 +54,9 @@ const handleVote = () => {
 <template>
   <div class="home">
     <div class="header">
-      <h1>Show de Talentos</h1>
-      <p class="live-indicator">🔴 AO VIVO</p>
+      <h1>Show de Talentos Prodap Summit</h1>
+      <p>Apoie o melhor talento avaliando com estrelas.</p>
+      <p class="live-indicator">🔴 AO VIVO AGORA</p>
     </div>
 
     <div v-if="activeCandidate" class="active-container">
@@ -38,21 +66,32 @@ const handleVote = () => {
           <h2>{{ activeCandidate.name }}</h2>
           <p class="talent">{{ activeCandidate.talent }}</p>
           
+          <div v-if="timeLeft > 0" class="timer-container">
+            <p class="timer-label">Tempo restante para votar:</p>
+            <div class="timer-bar">
+              <div class="timer-progress" :style="{ width: `${(timeLeft / 30) * 100}%` }"></div>
+            </div>
+            <p class="timer-value">{{ timeLeft }}s</p>
+          </div>
+          <div v-else class="timer-ended">
+            <p>⏳ Votação Encerrada</p>
+          </div>
+
           <div class="rating-container">
-            <div class="stars" :class="{ 'read-only': hasVotedForActive }">
+            <div class="stars" :class="{ 'read-only': isVotingDisabled }">
               <span 
                 v-for="star in 5" 
                 :key="star"
                 class="star"
                 :class="{ filled: star <= (hoverStars || selectedStars) }"
-                @mouseenter="!hasVotedForActive && (hoverStars = star)"
-                @mouseleave="!hasVotedForActive && (hoverStars = 0)"
-                @click="!hasVotedForActive && (selectedStars = star)"
+                @mouseenter="!isVotingDisabled && (hoverStars = star)"
+                @mouseleave="!isVotingDisabled && (hoverStars = 0)"
+                @click="!isVotingDisabled && (selectedStars = star)"
               >
                 ★
               </span>
             </div>
-            <p v-if="!hasVotedForActive" class="rating-text">
+            <p v-if="!hasVotedForActive && timeLeft > 0" class="rating-text">
               {{ selectedStars > 0 ? `${selectedStars} estrela${selectedStars > 1 ? 's' : ''}` : 'Selecione sua nota' }}
             </p>
           </div>
@@ -61,9 +100,10 @@ const handleVote = () => {
             @click="handleVote" 
             class="vote-btn"
             :class="{ voted: hasVotedForActive }"
-            :disabled="hasVotedForActive || selectedStars === 0"
+            :disabled="isVotingDisabled || selectedStars === 0"
           >
             <span v-if="hasVotedForActive">✅ Votou</span>
+            <span v-else-if="timeLeft <= 0">Votação Encerrada</span>
             <span v-else>Votar</span>
           </button>
           
@@ -181,6 +221,44 @@ h2 {
   color: var(--text-secondary);
   margin-bottom: 1.5rem;
   font-size: 1.1rem;
+}
+
+.timer-container {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.timer-label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.timer-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--surface-card);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.timer-progress {
+  height: 100%;
+  background: var(--primary);
+  transition: width 1s linear;
+}
+
+.timer-value {
+  font-weight: bold;
+  color: var(--primary);
+}
+
+.timer-ended {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  color: var(--text-secondary);
+  font-weight: bold;
 }
 
 .rating-container {

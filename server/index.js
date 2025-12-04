@@ -17,19 +17,16 @@ app.use(express.urlencoded({ limit: '200mb', extended: true }));
 
 // Initialize DB if not exists
 if (!fs.existsSync(DB_FILE)) {
-  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [], activeCandidateId: null, votingUrl: '' }, null, 2));
+  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [], activeCandidateId: null, votingUrl: '', votingEndsAt: null }, null, 2));
 }
 
 // Helper to read/write DB
 const readDb = () => {
   const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
-  // Ensure activeCandidateId exists in legacy DBs
-  if (data.activeCandidateId === undefined) {
-    data.activeCandidateId = null;
-  }
-  if (data.votingUrl === undefined) {
-    data.votingUrl = '';
-  }
+  // Ensure fields exist in legacy DBs
+  if (data.activeCandidateId === undefined) data.activeCandidateId = null;
+  if (data.votingUrl === undefined) data.votingUrl = '';
+  if (data.votingEndsAt === undefined) data.votingEndsAt = null;
   return data;
 };
 const writeDb = (data) => fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
@@ -42,9 +39,18 @@ app.get('/api/candidates', (req, res) => {
 
 app.get('/api/status', (req, res) => {
   const db = readDb();
+  
+  // Check if voting has ended + 5 seconds buffer
+  if (db.activeCandidateId && db.votingEndsAt && Date.now() > db.votingEndsAt + 5000) {
+    db.activeCandidateId = null;
+    db.votingEndsAt = null;
+    writeDb(db);
+  }
+
   res.json({ 
     activeCandidateId: db.activeCandidateId,
-    votingUrl: db.votingUrl 
+    votingUrl: db.votingUrl,
+    votingEndsAt: db.votingEndsAt
   });
 });
 
@@ -61,8 +67,19 @@ app.post('/api/admin/active', (req, res) => {
   const { id } = req.body;
   const db = readDb();
   db.activeCandidateId = id;
+  
+  if (id) {
+    // Set voting end time to 30 seconds from now
+    db.votingEndsAt = Date.now() + 30000;
+  } else {
+    db.votingEndsAt = null;
+  }
+  
   writeDb(db);
-  res.json({ activeCandidateId: id });
+  res.json({ 
+    activeCandidateId: id,
+    votingEndsAt: db.votingEndsAt
+  });
 });
 
 app.post('/api/admin/config', (req, res) => {
@@ -93,6 +110,11 @@ app.post('/api/vote', (req, res) => {
   // Only allow voting for active candidate
   if (db.activeCandidateId !== id) {
     return res.status(403).json({ error: 'Voting is not active for this candidate' });
+  }
+
+  // Check if voting time has ended
+  if (db.votingEndsAt && Date.now() > db.votingEndsAt) {
+    return res.status(403).json({ error: 'Voting has ended for this candidate' });
   }
 
   // Validate stars

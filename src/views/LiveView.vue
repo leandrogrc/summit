@@ -1,13 +1,15 @@
 <script setup>
 import { useCandidateStore } from '../stores/candidates'
 import { storeToRefs } from 'pinia'
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import QRCode from 'qrcode'
 
 const store = useCandidateStore()
-const { activeCandidate, votingUrl } = storeToRefs(store)
+const { activeCandidate, votingUrl, votingEndsAt } = storeToRefs(store)
 
 const qrCodeUrl = ref('')
+const timeLeft = ref(0)
+const timerInterval = ref(null)
 
 const backgroundImage = computed(() => {
   return activeCandidate.value?.photo 
@@ -32,10 +34,26 @@ const generateQrCode = async () => {
   }
 }
 
+const updateTimer = () => {
+  if (votingEndsAt.value) {
+    const remaining = Math.max(0, Math.ceil((votingEndsAt.value - Date.now()) / 1000))
+    timeLeft.value = remaining
+  } else {
+    timeLeft.value = 0
+  }
+}
+
 watch(votingUrl, generateQrCode)
+watch(votingEndsAt, updateTimer)
 
 onMounted(() => {
   generateQrCode()
+  updateTimer()
+  timerInterval.value = setInterval(updateTimer, 1000)
+})
+
+onUnmounted(() => {
+  if (timerInterval.value) clearInterval(timerInterval.value)
 })
 </script>
 
@@ -80,6 +98,16 @@ onMounted(() => {
                   <img :src="qrCodeUrl" alt="QR Code para votação" class="qr-code" />
                 </div>
               </div>
+            </div>
+
+            <div v-if="timeLeft > 0" class="countdown-timer">
+              <div class="timer-circle">
+                <span class="timer-number">{{ timeLeft }}</span>
+                <span class="timer-label">segundos</span>
+              </div>
+            </div>
+            <div v-else class="countdown-ended">
+              <p>Votação Encerrada</p>
             </div>
           </div>
           
@@ -301,6 +329,7 @@ onMounted(() => {
   backdrop-filter: blur(10px);
   width: fit-content;
   max-width: 100%; /* Ensure it doesn't overflow */
+  margin-bottom: 2rem;
 }
 
 .cta-content {
@@ -341,6 +370,49 @@ onMounted(() => {
   color: #fbbf24;
   font-size: clamp(1.5rem, 2.5vw, 2.5rem);
   letter-spacing: 0.5rem;
+}
+
+.countdown-timer {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.timer-circle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: clamp(100px, 15vw, 150px);
+  height: clamp(100px, 15vw, 150px);
+  border-radius: 50%;
+  border: 4px solid #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+  animation: pulse 1s infinite;
+}
+
+.timer-number {
+  font-size: clamp(2.5rem, 4vw, 4rem);
+  font-weight: 800;
+  color: #fbbf24;
+  line-height: 1;
+}
+
+.timer-label {
+  font-size: clamp(0.8rem, 1.2vw, 1.2rem);
+  color: #fbbf24;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.countdown-ended {
+  font-size: clamp(2rem, 3vw, 3rem);
+  font-weight: 800;
+  color: #ef4444;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .image-frame {
