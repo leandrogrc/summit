@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 export const useCandidateStore = defineStore('candidates', () => {
   const candidates = ref([])
   const activeCandidateId = ref(null)
+  const votingUrl = ref('')
   const votedCandidateIds = ref(JSON.parse(localStorage.getItem('voted_candidates') || '[]'))
 
   const sortedCandidates = computed(() => {
@@ -35,6 +36,7 @@ export const useCandidateStore = defineStore('candidates', () => {
       if (response.ok) {
         const data = await response.json()
         activeCandidateId.value = data.activeCandidateId
+        votingUrl.value = data.votingUrl || ''
       }
     } catch (error) {
       console.error('Failed to fetch status:', error)
@@ -129,6 +131,27 @@ export const useCandidateStore = defineStore('candidates', () => {
     }
   }
 
+  async function setVotingUrl(url) {
+    try {
+      const response = await fetch('/api/admin/config', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ votingUrl: url })
+      })
+      if (response.ok) {
+        const data = await response.json()
+        votingUrl.value = data.votingUrl
+        return true
+      }
+      return false
+    } catch (error) {
+      console.error('Failed to set voting URL:', error)
+      return false
+    }
+  }
+
   // Poll for updates every 2 seconds
   setInterval(() => {
     fetchCandidates()
@@ -145,8 +168,10 @@ export const useCandidateStore = defineStore('candidates', () => {
     activeCandidateId,
     activeCandidate,
     hasVotedForActive,
+    votingUrl,
     addCandidate, 
     vote,
-    setActiveCandidate
+    setActiveCandidate,
+    setVotingUrl
   }
 })

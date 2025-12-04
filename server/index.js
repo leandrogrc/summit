@@ -17,7 +17,7 @@ app.use(express.urlencoded({ limit: '200mb', extended: true }));
 
 // Initialize DB if not exists
 if (!fs.existsSync(DB_FILE)) {
-  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [], activeCandidateId: null }, null, 2));
+  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [], activeCandidateId: null, votingUrl: '' }, null, 2));
 }
 
 // Helper to read/write DB
@@ -26,6 +26,9 @@ const readDb = () => {
   // Ensure activeCandidateId exists in legacy DBs
   if (data.activeCandidateId === undefined) {
     data.activeCandidateId = null;
+  }
+  if (data.votingUrl === undefined) {
+    data.votingUrl = '';
   }
   return data;
 };
@@ -39,7 +42,10 @@ app.get('/api/candidates', (req, res) => {
 
 app.get('/api/status', (req, res) => {
   const db = readDb();
-  res.json({ activeCandidateId: db.activeCandidateId });
+  res.json({ 
+    activeCandidateId: db.activeCandidateId,
+    votingUrl: db.votingUrl 
+  });
 });
 
 app.post('/api/admin/login', (req, res) => {
@@ -57,6 +63,14 @@ app.post('/api/admin/active', (req, res) => {
   db.activeCandidateId = id;
   writeDb(db);
   res.json({ activeCandidateId: id });
+});
+
+app.post('/api/admin/config', (req, res) => {
+  const { votingUrl } = req.body;
+  const db = readDb();
+  db.votingUrl = votingUrl;
+  writeDb(db);
+  res.json({ votingUrl });
 });
 
 app.post('/api/candidates', (req, res) => {

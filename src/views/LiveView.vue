@@ -1,15 +1,41 @@
 <script setup>
 import { useCandidateStore } from '../stores/candidates'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
+import QRCode from 'qrcode'
 
 const store = useCandidateStore()
-const { activeCandidate } = storeToRefs(store)
+const { activeCandidate, votingUrl } = storeToRefs(store)
+
+const qrCodeUrl = ref('')
 
 const backgroundImage = computed(() => {
   return activeCandidate.value?.photo 
     ? `url(${activeCandidate.value.photo})` 
     : 'none'
+})
+
+const generateQrCode = async () => {
+  if (votingUrl.value) {
+    try {
+      qrCodeUrl.value = await QRCode.toDataURL(votingUrl.value, {
+        width: 200,
+        margin: 1,
+        color: {
+          dark: '#000000',
+          light: '#ffffff'
+        }
+      })
+    } catch (err) {
+      console.error('Error generating QR code:', err)
+    }
+  }
+}
+
+watch(votingUrl, generateQrCode)
+
+onMounted(() => {
+  generateQrCode()
 })
 </script>
 
@@ -42,10 +68,17 @@ const backgroundImage = computed(() => {
             </div>
             
             <div class="voting-cta">
-              <p class="cta-text">Votação Aberta</p>
-              <p class="cta-subtext">Acesse o app para votar agora!</p>
-              <div class="stars-decoration">
-                <span v-for="i in 5" :key="i" class="star">★</span>
+              <div class="cta-content">
+                <div>
+                  <p class="cta-text">Votação Aberta</p>
+                  <p class="cta-subtext">Escaneie para votar!</p>
+                  <div class="stars-decoration">
+                    <span v-for="i in 5" :key="i" class="star">★</span>
+                  </div>
+                </div>
+                <div v-if="qrCodeUrl" class="qr-code-container">
+                  <img :src="qrCodeUrl" alt="QR Code para votação" class="qr-code" />
+                </div>
               </div>
             </div>
           </div>
@@ -68,6 +101,11 @@ const backgroundImage = computed(() => {
             <div class="loader"></div>
           </div>
           <p class="waiting-text">Aguardando o próximo candidato...</p>
+          
+          <div v-if="qrCodeUrl" class="waiting-qr">
+            <p>Prepare-se para votar:</p>
+            <img :src="qrCodeUrl" alt="QR Code para votação" class="qr-code-waiting" />
+          </div>
         </div>
       </div>
     </transition>
@@ -257,12 +295,33 @@ const backgroundImage = computed(() => {
 
 .voting-cta {
   background: rgba(255, 255, 255, 0.05);
-  padding: clamp(1.5rem, 2vw, 2.5rem);
+  padding: clamp(1rem, 1.5vw, 2rem);
   border-radius: 1.5rem;
   border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(10px);
   width: fit-content;
   max-width: 100%; /* Ensure it doesn't overflow */
+}
+
+.cta-content {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.qr-code-container {
+  background: white;
+  padding: 0.5rem;
+  border-radius: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-code {
+  width: 120px;
+  height: 120px;
+  display: block;
 }
 
 .cta-text {
@@ -323,35 +382,43 @@ const backgroundImage = computed(() => {
 .waiting-content {
   text-align: center;
   animation: fadeIn 1s ease-out;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  max-height: 90vh;
+  gap: clamp(1rem, 3vh, 3rem); /* Responsive gap */
 }
 
 .logo-container h1 {
-  font-size: clamp(3rem, 6vw, 6rem);
+  font-size: clamp(2.5rem, 5vw, 6rem); /* Responsive font size */
   font-weight: 800;
   background: linear-gradient(to right, #ec4899, #8b5cf6);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   margin-bottom: 0.5rem;
+  line-height: 1.1;
 }
 
 .logo-container p {
-  font-size: clamp(1.5rem, 2.5vw, 2.5rem);
+  font-size: clamp(1.2rem, 2vw, 2.5rem); /* Responsive font size */
   color: #94a3b8;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  margin-bottom: 4rem;
+  margin-bottom: clamp(1rem, 4vh, 4rem); /* Responsive margin */
 }
 
 .loader-container {
-  margin-bottom: 3rem;
+  margin-bottom: clamp(1rem, 3vh, 3rem); /* Responsive margin */
   display: flex;
   justify-content: center;
 }
 
 .loader {
-  width: clamp(60px, 10vw, 100px);
-  height: clamp(60px, 10vw, 100px);
+  width: clamp(50px, 8vw, 100px); /* Responsive size */
+  height: clamp(50px, 8vw, 100px); /* Responsive size */
   border: 6px solid rgba(255, 255, 255, 0.1);
   border-left-color: #ec4899;
   border-radius: 50%;
@@ -359,9 +426,36 @@ const backgroundImage = computed(() => {
 }
 
 .waiting-text {
-  font-size: clamp(1.2rem, 2vw, 1.8rem);
+  font-size: clamp(1rem, 1.8vw, 1.8rem); /* Responsive font size */
   color: #cbd5e1;
   animation: pulse 2s infinite;
+  margin-bottom: clamp(1rem, 2vh, 2rem); /* Responsive margin */
+}
+
+.waiting-qr {
+  margin-top: clamp(1rem, 2vh, 2rem); /* Responsive margin */
+  background: rgba(255, 255, 255, 0.05);
+  padding: clamp(1rem, 1.5vh, 1.5rem); /* Responsive padding */
+  border-radius: 1rem;
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.waiting-qr p {
+  color: #cbd5e1;
+  margin-bottom: 0.5rem;
+  font-size: clamp(0.9rem, 1.2vw, 1.2rem); /* Responsive font size */
+}
+
+.qr-code-waiting {
+  width: clamp(100px, 15vh, 180px); /* Responsive size based on height */
+  height: clamp(100px, 15vh, 180px); /* Responsive size based on height */
+  border-radius: 0.5rem;
+  background: white;
+  padding: 0.5rem;
+  object-fit: contain;
 }
 
 /* Animations */
