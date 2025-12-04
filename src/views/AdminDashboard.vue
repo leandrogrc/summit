@@ -7,7 +7,7 @@ import { storeToRefs } from 'pinia'
 const router = useRouter()
 const store = useCandidateStore()
 const { candidates, activeCandidateId, votingUrl } = storeToRefs(store)
-const { setActiveCandidate, setVotingUrl } = store
+const { setActiveCandidate, setVotingUrl, resetVotes } = store
 
 const localVotingUrl = ref('')
 const isSavingUrl = ref(false)
@@ -43,6 +43,53 @@ async function saveUrl() {
 function logout() {
   localStorage.removeItem('admin_token')
   router.push('/admin')
+}
+
+async function declareWinner() {
+  if (candidates.value.length === 0) {
+    alert('Nenhum candidato cadastrado.')
+    return
+  }
+
+  // Calculate averages and sort
+  const candidatesWithStats = candidates.value.map(c => ({
+    ...c,
+    average: c.votes > 0 ? c.totalStars / c.votes : 0
+  }))
+
+  // Sort by average (desc), then by votes (desc)
+  candidatesWithStats.sort((a, b) => {
+    if (b.average !== a.average) return b.average - a.average
+    return b.votes - a.votes
+  })
+
+  const topCandidate = candidatesWithStats[0]
+  
+  // Check for ties
+  // A tie exists if another candidate has the same average AND same votes
+  const tiedCandidates = candidatesWithStats.filter(c => 
+    c.id !== topCandidate.id && 
+    c.average === topCandidate.average && 
+    c.votes === topCandidate.votes
+  )
+
+  if (tiedCandidates.length > 0) {
+    const allTied = [topCandidate, ...tiedCandidates]
+    const names = allTied.map(c => c.name).join(', ')
+    const confirmTiebreaker = confirm(`Empate detectado entre: ${names} (Média: ${topCandidate.average.toFixed(1)}, Votos: ${topCandidate.votes}).\n\nDeseja iniciar um desempate? Isso irá ZERAR os votos destes candidatos para uma nova votação.`)
+    
+    if (confirmTiebreaker) {
+      const idsToReset = allTied.map(c => c.id)
+      const success = await resetVotes(idsToReset)
+      if (success) {
+        alert('Votos resetados com sucesso! Você pode iniciar a votação para os candidatos empatados agora.')
+      } else {
+        alert('Erro ao resetar votos.')
+      }
+    }
+  } else {
+    alert(`🏆 VENCEDOR: ${topCandidate.name}\n⭐ Média: ${topCandidate.average.toFixed(1)}\n🗳️ Votos: ${topCandidate.votes}`)
+  }
 }
 </script>
 
@@ -80,6 +127,9 @@ function logout() {
         <p v-else>Nenhum candidato ativo (Aguardando)</p>
         <button v-if="activeCandidateId" @click="setActiveCandidate(null)" class="stop-btn">
           Parar Votação
+        </button>
+        <button v-else @click="declareWinner" class="winner-btn">
+          🏆 Declarar Vencedor
         </button>
       </div>
     </div>
@@ -171,6 +221,16 @@ input {
   padding: 0.5rem 1rem;
   border-radius: 0.5rem;
   margin-top: 1rem;
+}
+
+.winner-btn {
+  background: #fbbf24;
+  color: black;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  margin-top: 1rem;
+  font-weight: bold;
+  width: 100%;
 }
 
 .candidate-row {

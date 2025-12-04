@@ -6,7 +6,25 @@ export const useCandidateStore = defineStore('candidates', () => {
   const activeCandidateId = ref(null)
   const votingUrl = ref('')
   const votingEndsAt = ref(null)
-  const votedCandidateIds = ref(JSON.parse(localStorage.getItem('voted_candidates') || '[]'))
+  
+  // votedRecords maps candidateId -> voteVersion
+  const votedRecords = ref(JSON.parse(localStorage.getItem('voted_records') || '{}'))
+
+  // Migration: If we have the old array format, migrate it to the new object format (version 0)
+  if (!localStorage.getItem('voted_records') && localStorage.getItem('voted_candidates')) {
+    try {
+      const oldIds = JSON.parse(localStorage.getItem('voted_candidates'))
+      if (Array.isArray(oldIds)) {
+        const newRecords = {}
+        oldIds.forEach(id => newRecords[id] = 0)
+        votedRecords.value = newRecords
+        localStorage.setItem('voted_records', JSON.stringify(newRecords))
+      }
+      localStorage.removeItem('voted_candidates')
+    } catch (e) {
+      console.error('Error migrating voted_candidates:', e)
+    }
+  }
 
   const sortedCandidates = computed(() => {
     return [...candidates.value].sort((a, b) => b.votes - a.votes)
@@ -17,7 +35,12 @@ export const useCandidateStore = defineStore('candidates', () => {
   })
 
   const hasVotedForActive = computed(() => {
-    return activeCandidateId.value && votedCandidateIds.value.includes(activeCandidateId.value)
+    if (!activeCandidateId.value || !activeCandidate.value) return false
+    
+    const lastVotedVersion = votedRecords.value[activeCandidateId.value]
+    // If undefined, we haven't voted.
+    // If defined, check if it matches current version.
+    return lastVotedVersion === (activeCandidate.value.voteVersion || 0)
   })
 
   async function fetchCandidates() {
@@ -86,7 +109,12 @@ export const useCandidateStore = defineStore('candidates', () => {
   }
 
   async function vote(id, stars) {
-    if (votedCandidateIds.value.includes(id)) return
+    const candidate = candidates.value.find(c => c.id === id)
+    if (!candidate) return
+
+    const currentVersion = candidate.voteVersion || 0
+    // Check if already voted for this version
+    if (votedRecords.value[id] === currentVersion) return
 
     try {
       const response = await fetch('/api/vote', {
@@ -103,9 +131,9 @@ export const useCandidateStore = defineStore('candidates', () => {
           candidates.value[index] = updatedCandidate
         }
         
-        // Track vote locally
-        votedCandidateIds.value.push(id)
-        localStorage.setItem('voted_candidates', JSON.stringify(votedCandidateIds.value))
+        // Track vote locally with version
+        votedRecords.value[id] = updatedCandidate.voteVersion || 0
+        localStorage.setItem('voted_records', JSON.stringify(votedRecords.value))
       } else {
         const error = await response.json()
         alert(error.error || 'Failed to vote')
@@ -155,6 +183,27 @@ export const useCandidateStore = defineStore('candidates', () => {
     }
   }
 
+  async function resetVotes(candidateIds) {
+    try {
+      const response = await fetch('/api/admin/tiebreaker', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ candidateIds })
+      })
+      if (response.ok) {
+        // Refresh candidates to show reset votes
+        await fetchCandidates()
+        return true
+      }
+      return false
+    } catch (error) {
+      console.error('Failed to reset votes:', error)
+      return false
+    }
+  }
+
   // Poll for updates every 2 seconds
   setInterval(() => {
     fetchCandidates()
@@ -176,6 +225,7 @@ export const useCandidateStore = defineStore('candidates', () => {
     addCandidate, 
     vote,
     setActiveCandidate,
-    setVotingUrl
+    setVotingUrl,
+    resetVotes
   }
 })

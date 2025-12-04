@@ -27,6 +27,14 @@ const readDb = () => {
   if (data.activeCandidateId === undefined) data.activeCandidateId = null;
   if (data.votingUrl === undefined) data.votingUrl = '';
   if (data.votingEndsAt === undefined) data.votingEndsAt = null;
+  
+  // Ensure candidates have voteVersion
+  if (data.candidates) {
+    data.candidates.forEach(c => {
+      if (c.voteVersion === undefined) c.voteVersion = 0;
+    });
+  }
+  
   return data;
 };
 const writeDb = (data) => fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
@@ -96,11 +104,34 @@ app.post('/api/candidates', (req, res) => {
     id: Date.now(),
     votes: 0,
     totalStars: 0,
+    voteVersion: 0,
     ...req.body
   };
   db.candidates.push(newCandidate);
   writeDb(db);
   res.json(newCandidate);
+});
+
+app.post('/api/admin/tiebreaker', (req, res) => {
+  const { candidateIds } = req.body;
+  const db = readDb();
+  
+  if (!Array.isArray(candidateIds)) {
+    return res.status(400).json({ error: 'candidateIds must be an array' });
+  }
+
+  let updatedCount = 0;
+  db.candidates.forEach(candidate => {
+    if (candidateIds.includes(candidate.id)) {
+      candidate.votes = 0;
+      candidate.totalStars = 0;
+      candidate.voteVersion = (candidate.voteVersion || 0) + 1;
+      updatedCount++;
+    }
+  });
+
+  writeDb(db);
+  res.json({ success: true, updatedCount });
 });
 
 app.post('/api/vote', (req, res) => {

@@ -54,9 +54,8 @@ const handleVote = () => {
 <template>
   <div class="home">
     <div class="header">
-      <h1>Show de Talentos Prodap Summit</h1>
-      <p>Apoie o melhor talento avaliando com estrelas.</p>
-      <p class="live-indicator">🔴 AO VIVO AGORA</p>
+      <h1>Show de Talentos</h1>
+      <p class="live-indicator">🔴 AO VIVO</p>
     </div>
 
     <div v-if="activeCandidate" class="active-container">
@@ -351,7 +350,7 @@ h2 {
   }
 
   h1 {
-    font-size: 2rem;
+    font-size: 1.3rem;
   }
 }
 </style>
