@@ -41,22 +41,44 @@ export const useCandidateStore = defineStore('candidates', () => {
     }
   }
 
-  async function addCandidate(candidate) {
-    try {
-      const response = await fetch('/api/candidates', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(candidate)
-      })
-      if (response.ok) {
-        const newCandidate = await response.json()
-        candidates.value.push(newCandidate)
+  async function addCandidate(candidate, onProgress) {
+    console.log('Starting upload for candidate:', candidate.name)
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', '/api/candidates')
+      xhr.setRequestHeader('Content-Type', 'application/json')
+
+      if (xhr.upload && onProgress) {
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            const percentComplete = Math.round((event.loaded / event.total) * 100)
+            console.log('Upload progress:', percentComplete)
+            onProgress(percentComplete)
+          }
+        }
       }
-    } catch (error) {
-      console.error('Failed to add candidate:', error)
-    }
+
+      xhr.onload = async () => {
+        console.log('Upload finished. Status:', xhr.status)
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const newCandidate = JSON.parse(xhr.responseText)
+          candidates.value.push(newCandidate)
+          resolve(true)
+        } else {
+          console.error('Failed to add candidate:', xhr.status, xhr.responseText)
+          alert(`Erro ao cadastrar candidato: ${xhr.status} - ${xhr.responseText}`)
+          resolve(false)
+        }
+      }
+
+      xhr.onerror = () => {
+        console.error('Failed to add candidate: Network Error')
+        alert('Erro ao cadastrar candidato: Network Error')
+        resolve(false)
+      }
+
+      xhr.send(JSON.stringify(candidate))
+    })
   }
 
   async function vote(id, stars) {

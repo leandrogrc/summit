@@ -29,6 +29,7 @@ const handleVote = () => {
     <div class="header">
       <h1>Show de Talentos Prodap Summit</h1>
       <p>Apoie o melhor talento avaliando com estrelas.</p>
+      <p class="live-indicator">🔴 AO VIVO AGORA</p>
     </div>
 
     <div v-if="activeCandidate" class="active-container">
@@ -68,14 +69,10 @@ const handleVote = () => {
           </button>
           
           <div class="stats">
-            <p class="vote-count">{{ activeCandidate.votes }} votos</p>
-            <p class="average-rating" v-if="activeCandidate.votes > 0">
-              Média: {{ averageRating }} ★
-            </p>
+            <p class="vote-count">{{ activeCandidate.votes }} voto(s)</p>
           </div>
         </div>
       </div>
-      <p class="live-indicator">🔴 AO VIVO AGORA</p>
     </div>
 
     <div v-else class="waiting-state">
@@ -121,6 +118,7 @@ h1 {
   font-weight: bold;
   letter-spacing: 2px;
   animation: pulse 2s infinite;
+  margin-top: 1rem;
 }
 
 .waiting-state {
@@ -259,7 +257,7 @@ h2 {
 
 .stats {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border);

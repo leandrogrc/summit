@@ -12,11 +12,55 @@ const form = ref({
   photo: ''
 })
 
-function submit() {
+const previewUrl = ref(null)
+const uploadProgress = ref(0)
+const isSubmitting = ref(false)
+
+function handleFileUpload(event) {
+  const file = event.target.files[0]
+  if (!file) return
+
+  // Allowed types
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+  
+  // Validate file type
+  if (!allowedTypes.includes(file.type)) {
+    alert('Formato não suportado. Por favor, use PNG, JPG, WEBP ou GIF.')
+    event.target.value = '' // Clear input
+    return
+  }
+
+  // Validate file size (max 10MB)
+  if (file.size > 10 * 1024 * 1024) {
+    alert('A imagem deve ter no máximo 10MB.')
+    event.target.value = '' // Clear input
+    return
+  }
+
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    form.value.photo = e.target.result
+    previewUrl.value = e.target.result
+  }
+  reader.readAsDataURL(file)
+}
+
+async function submit() {
   if (!form.value.name || !form.value.talent) return
   
-  store.addCandidate(form.value)
-  router.push('/')
+  isSubmitting.value = true
+  uploadProgress.value = 0
+
+  const success = await store.addCandidate(form.value, (progress) => {
+    uploadProgress.value = progress
+  })
+  
+  isSubmitting.value = false
+
+  if (success) {
+    alert('Candidato cadastrado com sucesso!')
+    router.push('/')
+  }
 }
 </script>
 
@@ -29,20 +73,39 @@ function submit() {
       <form @submit.prevent="submit">
         <div class="form-group">
           <label>Nome Artístico</label>
-          <input v-model="form.name" type="text" placeholder="ex: O Incrível Alex" required />
+          <input v-model="form.name" type="text" placeholder="ex: O Incrível Alex" required :disabled="isSubmitting" />
         </div>
 
         <div class="form-group">
           <label>Seu Talento</label>
-          <input v-model="form.talent" type="text" placeholder="ex: Malabarismo, Canto, Mágica" required />
+          <input v-model="form.talent" type="text" placeholder="ex: Malabarismo, Canto, Mágica" required :disabled="isSubmitting" />
         </div>
 
         <div class="form-group">
-          <label>URL da Foto (Opcional)</label>
-          <input v-model="form.photo" type="url" placeholder="https://..." />
+          <label>Foto do Candidato (Opcional)</label>
+          <div class="file-upload-container" :class="{ disabled: isSubmitting }">
+            <input 
+              type="file" 
+              accept="image/png, image/jpeg, image/webp, image/gif" 
+              @change="handleFileUpload" 
+              class="file-input"
+              :disabled="isSubmitting"
+            />
+            <div v-if="previewUrl" class="image-preview" :style="{ backgroundImage: `url(${previewUrl})` }"></div>
+            <div v-else class="upload-placeholder">
+              <span>📷 Clique para enviar uma foto</span>
+            </div>
+          </div>
         </div>
 
-        <button type="submit" class="submit-btn">Inscrever Candidato</button>
+        <div v-if="isSubmitting" class="progress-container">
+          <div class="progress-bar" :style="{ width: `${uploadProgress}%` }"></div>
+          <span class="progress-text">{{ uploadProgress }}%</span>
+        </div>
+
+        <button type="submit" class="submit-btn" :disabled="isSubmitting">
+          {{ isSubmitting ? 'Enviando...' : 'Inscrever Candidato' }}
+        </button>
       </form>
     </div>
   </div>
@@ -87,7 +150,7 @@ label {
   color: var(--text-secondary);
 }
 
-input {
+input[type="text"] {
   width: 100%;
   padding: 0.75rem;
   background: var(--background);
@@ -98,9 +161,89 @@ input {
   transition: border-color 0.2s;
 }
 
-input:focus {
+input[type="text"]:focus {
   outline: none;
   border-color: var(--primary);
+}
+
+input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.file-upload-container {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  border: 2px dashed var(--border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.file-upload-container:hover {
+  border-color: var(--primary);
+}
+
+.file-upload-container.disabled {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.file-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.image-preview {
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+}
+
+.upload-placeholder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  color: var(--text-secondary);
+  background: var(--background);
+}
+
+.progress-container {
+  width: 100%;
+  height: 20px;
+  background: var(--background);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+  position: relative;
+  border: 1px solid var(--border);
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.2s ease;
+}
+
+.progress-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 0.8rem;
+  color: var(--text-main);
+  font-weight: bold;
+  text-shadow: 0 0 2px rgba(0,0,0,0.5);
 }
 
 .submit-btn {
@@ -114,7 +257,12 @@ input:focus {
   transition: background 0.2s;
 }
 
-.submit-btn:hover {
+.submit-btn:hover:not(:disabled) {
   background: var(--primary-hover);
+}
+
+.submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 </style>
