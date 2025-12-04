@@ -7,7 +7,7 @@ import { storeToRefs } from 'pinia'
 const router = useRouter()
 const store = useCandidateStore()
 const { candidates, activeCandidateId, votingUrl } = storeToRefs(store)
-const { setActiveCandidate, setVotingUrl, resetVotes } = store
+const { setActiveCandidate, setVotingUrl, resetVotes, setWinner } = store
 
 const localVotingUrl = ref('')
 const isSavingUrl = ref(false)
@@ -51,6 +51,10 @@ async function declareWinner() {
     return
   }
 
+  if (!window.confirm('Tem certeza que deseja declarar o vencedor?')) {
+    return
+  }
+
   // Calculate averages and sort
   const candidatesWithStats = candidates.value.map(c => ({
     ...c,
@@ -88,7 +92,13 @@ async function declareWinner() {
       }
     }
   } else {
-    alert(`🏆 VENCEDOR: ${topCandidate.name}\n⭐ Média: ${topCandidate.average.toFixed(1)}\n🗳️ Votos: ${topCandidate.votes}`)
+    // Declare winner in backend
+    const success = await setWinner(topCandidate.id)
+    if (success) {
+      alert(`🏆 VENCEDOR: ${topCandidate.name}\n⭐ Média: ${topCandidate.average.toFixed(1)}\n🗳️ Votos: ${topCandidate.votes}`)
+    } else {
+      alert('Erro ao declarar vencedor.')
+    }
   }
 }
 </script>

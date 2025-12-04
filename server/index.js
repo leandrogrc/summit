@@ -17,7 +17,7 @@ app.use(express.urlencoded({ limit: '200mb', extended: true }));
 
 // Initialize DB if not exists
 if (!fs.existsSync(DB_FILE)) {
-  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [], activeCandidateId: null, votingUrl: '', votingEndsAt: null }, null, 2));
+  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [], activeCandidateId: null, winnerCandidateId: null, votingUrl: '', votingEndsAt: null }, null, 2));
 }
 
 // Helper to read/write DB
@@ -25,6 +25,7 @@ const readDb = () => {
   const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
   // Ensure fields exist in legacy DBs
   if (data.activeCandidateId === undefined) data.activeCandidateId = null;
+  if (data.winnerCandidateId === undefined) data.winnerCandidateId = null;
   if (data.votingUrl === undefined) data.votingUrl = '';
   if (data.votingEndsAt === undefined) data.votingEndsAt = null;
   
@@ -57,6 +58,7 @@ app.get('/api/status', (req, res) => {
 
   res.json({ 
     activeCandidateId: db.activeCandidateId,
+    winnerCandidateId: db.winnerCandidateId,
     votingUrl: db.votingUrl,
     votingEndsAt: db.votingEndsAt
   });
@@ -79,6 +81,8 @@ app.post('/api/admin/active', (req, res) => {
   if (id) {
     // Set voting end time to 30 seconds from now
     db.votingEndsAt = Date.now() + 30000;
+    // Clear winner if starting new vote
+    db.winnerCandidateId = null;
   } else {
     db.votingEndsAt = null;
   }
@@ -87,6 +91,23 @@ app.post('/api/admin/active', (req, res) => {
   res.json({ 
     activeCandidateId: id,
     votingEndsAt: db.votingEndsAt
+  });
+});
+
+app.post('/api/admin/winner', (req, res) => {
+  const { id } = req.body;
+  const db = readDb();
+  db.winnerCandidateId = id;
+  
+  // If declaring a winner, ensure no active candidate
+  if (id) {
+    db.activeCandidateId = null;
+    db.votingEndsAt = null;
+  }
+  
+  writeDb(db);
+  res.json({ 
+    winnerCandidateId: id
   });
 });
 

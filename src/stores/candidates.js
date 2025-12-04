@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 export const useCandidateStore = defineStore('candidates', () => {
   const candidates = ref([])
   const activeCandidateId = ref(null)
+  const winnerCandidateId = ref(null)
   const votingUrl = ref('')
   const votingEndsAt = ref(null)
   
@@ -34,6 +35,10 @@ export const useCandidateStore = defineStore('candidates', () => {
     return candidates.value.find(c => c.id === activeCandidateId.value)
   })
 
+  const winnerCandidate = computed(() => {
+    return candidates.value.find(c => c.id === winnerCandidateId.value)
+  })
+
   const hasVotedForActive = computed(() => {
     if (!activeCandidateId.value || !activeCandidate.value) return false
     
@@ -60,6 +65,7 @@ export const useCandidateStore = defineStore('candidates', () => {
       if (response.ok) {
         const data = await response.json()
         activeCandidateId.value = data.activeCandidateId
+        winnerCandidateId.value = data.winnerCandidateId
         votingUrl.value = data.votingUrl || ''
         votingEndsAt.value = data.votingEndsAt
       }
@@ -162,6 +168,32 @@ export const useCandidateStore = defineStore('candidates', () => {
     }
   }
 
+  async function setWinner(id) {
+    try {
+      const response = await fetch('/api/admin/winner', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ id })
+      })
+      if (response.ok) {
+        const data = await response.json()
+        winnerCandidateId.value = data.winnerCandidateId
+        // If we set a winner, active candidate is cleared on backend, so clear it here too immediately
+        if (id) {
+          activeCandidateId.value = null
+          votingEndsAt.value = null
+        }
+        return true
+      }
+      return false
+    } catch (error) {
+      console.error('Failed to set winner:', error)
+      return false
+    }
+  }
+
   async function setVotingUrl(url) {
     try {
       const response = await fetch('/api/admin/config', {
@@ -219,12 +251,15 @@ export const useCandidateStore = defineStore('candidates', () => {
     sortedCandidates, 
     activeCandidateId,
     activeCandidate,
+    winnerCandidateId,
+    winnerCandidate,
     hasVotedForActive,
     votingUrl,
     votingEndsAt,
     addCandidate, 
     vote,
     setActiveCandidate,
+    setWinner,
     setVotingUrl,
     resetVotes
   }

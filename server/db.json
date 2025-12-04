@@ -1,25 +1,26 @@
 {
   "candidates": [
     {
-      "id": 1764857678565,
-      "votes": 1,
-      "totalStars": 4,
-      "voteVersion": 1,
-      "name": "ManoEl",
-      "talent": "Codar",
-      "photo": ""
-    },
-    {
-      "id": 1764857688090,
+      "id": 1764860114874,
       "votes": 1,
       "totalStars": 5,
       "voteVersion": 1,
       "name": "Leandro",
-      "talent": "Não Codar",
+      "talent": "A",
+      "photo": ""
+    },
+    {
+      "id": 1764860123052,
+      "votes": 1,
+      "totalStars": 3,
+      "voteVersion": 1,
+      "name": "Manoel",
+      "talent": "B",
       "photo": ""
     }
   ],
   "activeCandidateId": null,
   "votingUrl": "http://10.250.10.178:5173/",
-  "votingEndsAt": null
+  "votingEndsAt": null,
+  "winnerCandidateId": 1764860114874
 }

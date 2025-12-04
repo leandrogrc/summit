@@ -5,7 +5,7 @@ import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import QRCode from 'qrcode'
 
 const store = useCandidateStore()
-const { activeCandidate, votingUrl, votingEndsAt } = storeToRefs(store)
+const { activeCandidate, votingUrl, votingEndsAt, winnerCandidate } = storeToRefs(store)
 
 const qrCodeUrl = ref('')
 const timeLeft = ref(0)
@@ -114,6 +114,35 @@ onUnmounted(() => {
           <div class="right-panel">
             <div class="image-frame">
               <img :src="activeCandidate.photo || 'https://via.placeholder.com/800x800?text=No+Photo'" :alt="activeCandidate.name" class="candidate-image" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="winnerCandidate" class="winner-screen" key="winner">
+        <div class="confetti-container"></div>
+        <div class="winner-content">
+          <div class="trophy-icon">🏆</div>
+          <h1 class="winner-title">VENCEDOR</h1>
+          
+          <div class="winner-card">
+            <div class="winner-image-wrapper">
+              <img :src="winnerCandidate.photo || 'https://via.placeholder.com/800x800?text=No+Photo'" :alt="winnerCandidate.name" class="winner-image" />
+            </div>
+            <div class="winner-info">
+              <h2 class="winner-name">{{ winnerCandidate.name }}</h2>
+              <p class="winner-talent">{{ winnerCandidate.talent }}</p>
+              
+              <div class="winner-stats">
+                <div class="stat-box">
+                  <span class="stat-value">{{ (winnerCandidate.totalStars / (winnerCandidate.votes || 1)).toFixed(1) }}</span>
+                  <span class="stat-label">Média</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-value">{{ winnerCandidate.votes }}</span>
+                  <span class="stat-label">Votos</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -582,5 +611,145 @@ onUnmounted(() => {
   .right-panel {
     width: 40%;
   }
+}
+
+/* Winner Screen Styles */
+.winner-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #1e1b4b 0%, #000000 100%);
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.winner-content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  padding: 2rem;
+  box-sizing: border-box;
+  animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.trophy-icon {
+  font-size: clamp(3rem, 6vh, 6rem);
+  margin-bottom: 2vh;
+  animation: float 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.5));
+}
+
+.winner-title {
+  font-size: clamp(2.5rem, 5vh, 5rem);
+  font-weight: 900;
+  color: #fbbf24;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-bottom: 3vh;
+  text-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+  background: linear-gradient(to bottom, #fffbeb, #fbbf24);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-align: center;
+}
+
+.winner-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2vh;
+  width: 100%;
+  max-width: 1200px;
+}
+
+.winner-image-wrapper {
+  width: clamp(200px, 25vh, 400px);
+  height: clamp(200px, 25vh, 400px);
+  border-radius: 50%;
+  overflow: hidden;
+  border: 6px solid #fbbf24;
+  box-shadow: 0 0 60px rgba(251, 191, 36, 0.6);
+  flex-shrink: 0;
+  margin-bottom: 1vh;
+}
+
+.winner-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.winner-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vh;
+  text-align: center;
+}
+
+.winner-name {
+  font-size: clamp(3rem, 6vh, 6rem);
+  font-weight: 900;
+  color: white;
+  line-height: 1.1;
+  text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.winner-talent {
+  font-size: clamp(1.5rem, 3vh, 3rem);
+  color: #fbbf24;
+  margin-bottom: 2vh;
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.winner-stats {
+  display: flex;
+  gap: 4rem;
+  margin-top: 1vh;
+}
+
+.stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-value {
+  font-size: clamp(2rem, 4vh, 4rem);
+  font-weight: 800;
+  color: white;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
+.stat-label {
+  font-size: clamp(0.8rem, 1.5vh, 1.5rem);
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-top: 0.5rem;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-20px); }
+  100% { transform: translateY(0); }
 }
 </style>
