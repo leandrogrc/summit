@@ -1,17 +1,34 @@
 <script setup>
 import { useCandidateStore } from '../stores/candidates'
 import { storeToRefs } from 'pinia'
+import { ref, computed } from 'vue'
 
 const store = useCandidateStore()
 const { activeCandidate, hasVotedForActive } = storeToRefs(store)
 const { vote } = store
+
+const selectedStars = ref(0)
+const hoverStars = ref(0)
+
+const averageRating = computed(() => {
+  if (!activeCandidate.value || !activeCandidate.value.votes) return 0
+  // If totalStars is missing (legacy data), assume 0 or handle gracefully
+  const total = activeCandidate.value.totalStars || 0
+  return (total / activeCandidate.value.votes).toFixed(1)
+})
+
+const handleVote = () => {
+  if (selectedStars.value > 0) {
+    vote(activeCandidate.value.id, selectedStars.value)
+  }
+}
 </script>
 
 <template>
   <div class="home">
     <div class="header">
       <h1>Show de Talentos Prodap Summit</h1>
-      <p>Apoie o melhor talento deixando seu like.</p>
+      <p>Apoie o melhor talento avaliando com estrelas.</p>
     </div>
 
     <div v-if="activeCandidate" class="active-container">
@@ -20,16 +37,42 @@ const { vote } = store
         <div class="card-content">
           <h2>{{ activeCandidate.name }}</h2>
           <p class="talent">{{ activeCandidate.talent }}</p>
+          
+          <div class="rating-container">
+            <div class="stars" :class="{ 'read-only': hasVotedForActive }">
+              <span 
+                v-for="star in 5" 
+                :key="star"
+                class="star"
+                :class="{ filled: star <= (hoverStars || selectedStars) }"
+                @mouseenter="!hasVotedForActive && (hoverStars = star)"
+                @mouseleave="!hasVotedForActive && (hoverStars = 0)"
+                @click="!hasVotedForActive && (selectedStars = star)"
+              >
+                ★
+              </span>
+            </div>
+            <p v-if="!hasVotedForActive" class="rating-text">
+              {{ selectedStars > 0 ? `${selectedStars} estrela${selectedStars > 1 ? 's' : ''}` : 'Selecione sua nota' }}
+            </p>
+          </div>
+
           <button 
-            @click="vote(activeCandidate.id)" 
+            @click="handleVote" 
             class="vote-btn"
             :class="{ voted: hasVotedForActive }"
-            :disabled="hasVotedForActive"
+            :disabled="hasVotedForActive || selectedStars === 0"
           >
             <span v-if="hasVotedForActive">✅ Votado</span>
-            <span v-else>❤️ Votar</span>
+            <span v-else>Votar</span>
           </button>
-          <p class="vote-count">{{ activeCandidate.votes }} votos</p>
+          
+          <div class="stats">
+            <p class="vote-count">{{ activeCandidate.votes }} votos</p>
+            <p class="average-rating" v-if="activeCandidate.votes > 0">
+              Média: {{ averageRating }} ★
+            </p>
+          </div>
         </div>
       </div>
       <p class="live-indicator">🔴 AO VIVO AGORA</p>
@@ -143,6 +186,43 @@ h2 {
   font-size: 1.1rem;
 }
 
+.rating-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.stars {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 2.5rem;
+  cursor: pointer;
+}
+
+.stars.read-only {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.star {
+  color: var(--surface-card); /* Empty star color */
+  transition: color 0.2s;
+  /* Add stroke or shadow if needed for visibility on dark/light backgrounds */
+  text-shadow: 0 0 2px var(--border);
+}
+
+.star.filled {
+  color: #fbbf24; /* Gold color */
+}
+
+.rating-text {
+  margin-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  min-height: 1.4em;
+}
+
 .vote-btn {
   width: 100%;
   padding: 1rem;
@@ -177,9 +257,15 @@ h2 {
   color: var(--primary);
 }
 
-.vote-count {
-  text-align: center;
-  margin-top: 0.5rem;
+.stats {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.vote-count, .average-rating {
   color: var(--text-secondary);
   font-size: 0.9rem;
 }

@@ -63,6 +63,7 @@ app.post('/api/candidates', (req, res) => {
   const newCandidate = {
     id: Date.now(),
     votes: 0,
+    totalStars: 0,
     ...req.body
   };
   db.candidates.push(newCandidate);
@@ -71,7 +72,7 @@ app.post('/api/candidates', (req, res) => {
 });
 
 app.post('/api/vote', (req, res) => {
-  const { id } = req.body;
+  const { id, stars } = req.body;
   const db = readDb();
   
   // Only allow voting for active candidate
@@ -79,10 +80,17 @@ app.post('/api/vote', (req, res) => {
     return res.status(403).json({ error: 'Voting is not active for this candidate' });
   }
 
+  // Validate stars
+  const starValue = parseInt(stars);
+  if (isNaN(starValue) || starValue < 1 || starValue > 5) {
+    return res.status(400).json({ error: 'Invalid star rating. Must be between 1 and 5.' });
+  }
+
   const candidate = db.candidates.find(c => c.id === id);
   
   if (candidate) {
     candidate.votes++;
+    candidate.totalStars = (candidate.totalStars || 0) + starValue;
     writeDb(db);
     res.json(candidate);
   } else {

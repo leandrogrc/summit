@@ -59,7 +59,7 @@ export const useCandidateStore = defineStore('candidates', () => {
     }
   }
 
-  async function vote(id) {
+  async function vote(id, stars) {
     if (votedCandidateIds.value.includes(id)) return
 
     try {
@@ -68,7 +68,7 @@ export const useCandidateStore = defineStore('candidates', () => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ id })
+        body: JSON.stringify({ id, stars })
       })
       if (response.ok) {
         const updatedCandidate = await response.json()

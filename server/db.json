@@ -2,32 +2,43 @@
   "candidates": [
     {
       "id": 1764770439412,
-      "votes": 10,
+      "votes": 11,
       "name": "Flexa",
       "talent": "Resenhar",
-      "photo": "https://media.licdn.com/dms/image/v2/D4D03AQG6jjwBZ3lpHw/profile-displayphoto-scale_200_200/B4DZhTf7cuH4AY-/0/1753747537956?e=1766620800&v=beta&t=pZNdgzSH0U1HJ9HKh9yW7huQcsIrIj1tcxJURuwM-Bo"
+      "photo": "https://media.licdn.com/dms/image/v2/D4D03AQG6jjwBZ3lpHw/profile-displayphoto-scale_200_200/B4DZhTf7cuH4AY-/0/1753747537956?e=1766620800&v=beta&t=pZNdgzSH0U1HJ9HKh9yW7huQcsIrIj1tcxJURuwM-Bo",
+      "totalStars": 3
     },
     {
       "id": 1764771827272,
-      "votes": 1,
+      "votes": 2,
       "name": "Leandro",
       "talent": "Mágica",
-      "photo": ""
+      "photo": "",
+      "totalStars": 10
     },
     {
       "id": 1764772126478,
-      "votes": 1,
+      "votes": 2,
       "name": "ahjsbdjksabdkjhasbd",
       "talent": "askjdnbkjhsfd",
-      "photo": "https://static.wikia.nocookie.net/tkoc/images/4/4b/Link_%28Ocarina_of_Time%29.png/revision/latest?cb=20140821114038&path-prefix=pt-br"
+      "photo": "https://static.wikia.nocookie.net/tkoc/images/4/4b/Link_%28Ocarina_of_Time%29.png/revision/latest?cb=20140821114038&path-prefix=pt-br",
+      "totalStars": 10
     },
     {
       "id": 1764772366291,
-      "votes": 1,
+      "votes": 2,
       "name": "schineyder",
       "talent": "Piada",
-      "photo": ""
+      "photo": "",
+      "totalStars": 10
+    },
+    {
+      "id": 1764848373923,
+      "votes": 2,
+      "totalStars": 9,
+      "name": "Test Candidate",
+      "talent": "Testing"
     }
   ],
-  "activeCandidateId": 1764770439412
+  "activeCandidateId": 1764772366291
 }
