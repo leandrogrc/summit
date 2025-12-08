@@ -11,6 +11,9 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         '/api': env.VITE_API_TARGET || 'http://localhost:3000'
+      },
+      hmr: {
+        clientPort: 80
       }
     },
   }

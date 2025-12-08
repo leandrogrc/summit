@@ -236,15 +236,34 @@ export const useCandidateStore = defineStore('candidates', () => {
     }
   }
 
-  // Poll for updates every 2 seconds
-  setInterval(() => {
+  // Polling logic
+  let pollInterval = null
+
+  const startPolling = () => {
+    if (pollInterval) return
     fetchCandidates()
     fetchStatus()
-  }, 2000)
+    pollInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchCandidates()
+        fetchStatus()
+      }
+    }, 5000)
+  }
+
+  const stopPolling = () => {
+    if (pollInterval) {
+      clearInterval(pollInterval)
+      pollInterval = null
+    }
+  }
+
+  // Handle visibility change to pause/resume polling more aggressively if needed
+  // But the interval check above handles the "don't fetch if hidden" case.
+  // We can also stop the interval entirely if hidden for a long time, but keeping it simple for now.
   
-  // Initial fetch
-  fetchCandidates()
-  fetchStatus()
+  // Start polling
+  startPolling()
 
   return { 
     candidates, 
