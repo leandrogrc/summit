@@ -16,7 +16,68 @@ const previewUrl = ref(null)
 const uploadProgress = ref(0)
 const isSubmitting = ref(false)
 
-function handleFileUpload(event) {
+const MAX_FILE_SIZE_KB = 200
+
+async function compressImage(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = (event) => {
+      const img = new Image()
+      img.src = event.target.result
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        let width = img.width
+        let height = img.height
+        
+        // Initial resize if too big (max 1920px width/height)
+        const MAX_DIMENSION = 1920
+        if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+          if (width > height) {
+            height = Math.round((height * MAX_DIMENSION) / width)
+            width = MAX_DIMENSION
+          } else {
+            width = Math.round((width * MAX_DIMENSION) / height)
+            height = MAX_DIMENSION
+          }
+        }
+
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0, width, height)
+
+        // Binary search for quality
+        let min = 0
+        let max = 1
+        let quality = 0.7
+        let result = canvas.toDataURL('image/jpeg', quality)
+        
+        // Simple iteration to find good quality
+        // Try to get under 200KB (approx 270KB base64)
+        const targetBase64Length = MAX_FILE_SIZE_KB * 1024 * 1.37 
+        
+        while (result.length > targetBase64Length && quality > 0.1) {
+          quality -= 0.1
+          result = canvas.toDataURL('image/jpeg', quality)
+        }
+        
+        // If still too big, resize
+        if (result.length > targetBase64Length) {
+           const scale = Math.sqrt(targetBase64Length / result.length)
+           canvas.width *= scale
+           canvas.height *= scale
+           ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+           result = canvas.toDataURL('image/jpeg', quality)
+        }
+
+        resolve(result)
+      }
+    }
+  })
+}
+
+async function handleFileUpload(event) {
   const file = event.target.files[0]
   if (!file) return
 
@@ -30,19 +91,16 @@ function handleFileUpload(event) {
     return
   }
 
-  // Validate file size (max 10MB)
-  if (file.size > 10 * 1024 * 1024) {
-    alert('A imagem deve ter no máximo 10MB.')
-    event.target.value = '' // Clear input
-    return
+  // Show loading state or preview immediately?
+  // Let's compress first
+  try {
+    const compressedBase64 = await compressImage(file)
+    form.value.photo = compressedBase64
+    previewUrl.value = compressedBase64
+  } catch (error) {
+    console.error('Error compressing image:', error)
+    alert('Erro ao processar imagem.')
   }
-
-  const reader = new FileReader()
-  reader.onload = (e) => {
-    form.value.photo = e.target.result
-    previewUrl.value = e.target.result
-  }
-  reader.readAsDataURL(file)
 }
 
 async function submit() {
