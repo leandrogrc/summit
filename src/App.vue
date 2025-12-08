@@ -3,7 +3,7 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { computed } from 'vue'
 
 const route = useRoute()
-const showHeader = computed(() => route.name !== 'live')
+const showHeader = computed(() => !['live', 'home'].includes(route.name))
 </script>
 
 <template>
@@ -15,7 +15,7 @@ const showHeader = computed(() => route.name !== 'live')
         </RouterLink>
         <div class="links">
           <RouterLink to="/">Votar</RouterLink>
-          <RouterLink to="/register">Participar</RouterLink>
+          <RouterLink to="/register">Novo Participante</RouterLink>
         </div>
       </nav>
     </div>

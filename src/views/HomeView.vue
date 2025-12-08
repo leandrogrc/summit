@@ -61,15 +61,15 @@ const handleVote = () => {
 <template>
   <div class="home">
     <div class="header">
-      <h1>Show de Talentos</h1>
+      <img src="/logo.png" alt="Prodap Summit" class="home-logo" />
       <p class="live-indicator">🔴 AO VIVO</p>
     </div>
 
     <div v-if="winnerCandidate" class="winner-screen" key="winner">
 
       <div class="winner-content">
-        <div class="trophy-icon">🏆</div>
-        <h1 class="winner-title">VENCEDOR(A)</h1>
+        <img src="/logo.png" alt="Summit Logo" class="winner-logo" />
+        <h1 class="winner-title">VENCEDOR(A) do show de talentos</h1>
         
         <div class="winner-card">
           <div class="winner-image-wrapper">
@@ -163,13 +163,10 @@ const handleVote = () => {
   margin-bottom: 3rem;
 }
 
-h1 {
-  font-size: 3rem;
-  font-weight: 800;
-  margin-bottom: 0.5rem;
-  background: linear-gradient(to right, var(--primary), var(--secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.home-logo {
+  height: clamp(60px, 10vh, 100px);
+  width: auto;
+  margin-bottom: 1rem;
 }
 
 .active-container {
@@ -419,8 +416,9 @@ h2 {
   animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.trophy-icon {
-  font-size: clamp(3rem, 8vh, 5rem);
+.winner-logo {
+  height: clamp(3rem, 8vh, 5rem);
+  width: auto;
   margin-bottom: 1vh;
   animation: float 3s ease-in-out infinite;
   filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.5));

@@ -53,8 +53,8 @@ const launchConfetti = () => {
   const randomInRange = (min, max) => Math.random() * (max - min) + min
 
   const isMobile = window.innerWidth < 768
-  const particleMultiplier = isMobile ? 0.3 : 1
-  const intervalTime = isMobile ? 500 : 250
+  const particleMultiplier = isMobile ? 0.15 : 0.5
+  const intervalTime = isMobile ? 800 : 400
 
   const interval = setInterval(function() {
     const timeLeft = animationEnd - Date.now()
@@ -156,8 +156,8 @@ onUnmounted(() => {
       <div v-else-if="winnerCandidate" class="winner-screen" key="winner">
         <div class="confetti-container"></div>
         <div class="winner-content">
-          <div class="trophy-icon">🏆</div>
-          <h1 class="winner-title">VENCEDOR(A)</h1>
+          <img src="/logo.png" alt="Summit Logo" class="winner-logo" />
+          <h1 class="winner-title">VENCEDOR(A) do show de talentos</h1>
           
           <div class="winner-card">
             <div class="winner-image-wrapper">
@@ -687,8 +687,9 @@ onUnmounted(() => {
   animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.trophy-icon {
-  font-size: clamp(3rem, 6vh, 6rem);
+.winner-logo {
+  height: clamp(6rem, 12vh, 12rem);
+  width: auto;
   margin-bottom: 2vh;
   animation: float 3s ease-in-out infinite;
   filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.5));
