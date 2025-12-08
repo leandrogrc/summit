@@ -2,8 +2,8 @@
   "candidates": [
     {
       "id": 1765158141500,
-      "votes": 3,
-      "totalStars": 15,
+      "votes": 4,
+      "totalStars": 20,
       "voteVersion": 3,
       "name": "Leandro",
       "talent": "Cantar",
@@ -11,8 +11,8 @@
     },
     {
       "id": 1765158164129,
-      "votes": 3,
-      "totalStars": 13,
+      "votes": 4,
+      "totalStars": 18,
       "voteVersion": 3,
       "name": "Lele",
       "talent": "Dançar",
@@ -22,5 +22,5 @@
   "activeCandidateId": null,
   "votingUrl": "http://192.168.0.6",
   "votingEndsAt": null,
-  "winnerCandidateId": null
+  "winnerCandidateId": 1765158141500
 }

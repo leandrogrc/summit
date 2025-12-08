@@ -6,8 +6,18 @@ import { storeToRefs } from 'pinia'
 
 const router = useRouter()
 const store = useCandidateStore()
-const { candidates, activeCandidateId, votingUrl } = storeToRefs(store)
-const { setActiveCandidate, setVotingUrl, resetVotes, setWinner } = store
+const { candidates, activeCandidateId, votingUrl, hasVotedForActive } = storeToRefs(store)
+const { setActiveCandidate, setVotingUrl, resetVotes, setWinner, vote } = store
+
+const selectedStars = ref(0)
+const hoverStars = ref(0)
+
+const handleVote = () => {
+  if (selectedStars.value > 0 && activeCandidateId.value) {
+    vote(activeCandidateId.value, selectedStars.value)
+    selectedStars.value = 0 // Reset after vote
+  }
+}
 
 const localVotingUrl = ref('')
 const isSavingUrl = ref(false)
@@ -133,6 +143,33 @@ async function declareWinner() {
         <h3>Status Atual</h3>
         <p v-if="activeCandidateId">
           Candidato Ativo: <strong>{{ candidates.find(c => c.id === activeCandidateId)?.name }}</strong>
+          
+          <div class="admin-voting" v-if="!hasVotedForActive">
+            <p class="voting-label">Votar como Admin:</p>
+            <div class="stars">
+              <span 
+                v-for="star in 5" 
+                :key="star"
+                class="star"
+                :class="{ filled: star <= (hoverStars || selectedStars) }"
+                @mouseenter="hoverStars = star"
+                @mouseleave="hoverStars = 0"
+                @click="selectedStars = star"
+              >
+                ★
+              </span>
+            </div>
+            <button 
+              @click="handleVote" 
+              class="vote-btn"
+              :disabled="selectedStars === 0"
+            >
+              Confirmar Voto
+            </button>
+          </div>
+          <div v-else class="admin-voted">
+            ✅ Você já votou neste candidato
+          </div>
         </p>
         <p v-else>Nenhum candidato ativo (Aguardando)</p>
         <button v-if="activeCandidateId" @click="setActiveCandidate(null)" class="stop-btn">
@@ -296,5 +333,61 @@ input {
   0% { opacity: 1; }
   50% { opacity: 0.5; }
   100% { opacity: 1; }
+}
+
+.admin-voting {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--surface-card);
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.voting-label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.stars {
+  display: flex;
+  gap: 0.25rem;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.star {
+  color: var(--border);
+  transition: color 0.2s;
+}
+
+.star.filled {
+  color: #fbbf24;
+}
+
+.vote-btn {
+  background: var(--primary);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.25rem;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.vote-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-voted {
+  margin-top: 1rem;
+  padding: 0.5rem;
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  border-radius: 0.5rem;
+  text-align: center;
+  font-weight: 500;
 }
 </style>

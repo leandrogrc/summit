@@ -14,7 +14,6 @@ const showHeader = computed(() => !['live', 'home'].includes(route.name))
           <img src="/logo.png" alt="Prodap Summit" />
         </RouterLink>
         <div class="links">
-          <RouterLink to="/">Votar</RouterLink>
           <RouterLink to="/register">Novo Participante</RouterLink>
         </div>
       </nav>
