@@ -135,7 +135,7 @@ onUnmounted(() => {
             </div>
 
             <div v-if="timeLeft > 0" class="countdown-timer">
-              <div class="timer-circle">
+              <div class="timer-box">
                 <span class="timer-number">{{ timeLeft }}</span>
                 <span class="timer-label">segundos</span>
               </div>
@@ -397,8 +397,8 @@ onUnmounted(() => {
 }
 
 .qr-code {
-  width: 120px;
-  height: 120px;
+  width: 180px;
+  height: 180px;
   display: block;
 }
 
@@ -427,33 +427,35 @@ onUnmounted(() => {
   gap: 1rem;
 }
 
-.timer-circle {
+.timer-box {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: clamp(100px, 15vw, 150px);
-  height: clamp(100px, 15vw, 150px);
-  border-radius: 50%;
-  border: 4px solid #fbbf24;
-  background: rgba(251, 191, 36, 0.1);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+  padding: 1rem 3rem;
+  border-radius: 1rem;
+  border: 6px solid transparent;
+  background: 
+    linear-gradient(#0f172a, #0f172a) padding-box,
+    linear-gradient(135deg, #fbbf24, #f59e0b) border-box;
+  box-shadow: 0 0 30px rgba(251, 191, 36, 0.4);
   animation: pulse 1s infinite;
 }
 
 .timer-number {
-  font-size: clamp(2.5rem, 4vw, 4rem);
+  font-size: clamp(3rem, 5vw, 5rem);
   font-weight: 800;
   color: #fbbf24;
   line-height: 1;
+  text-shadow: 0 0 20px rgba(251, 191, 36, 0.5);
 }
 
 .timer-label {
-  font-size: clamp(0.8rem, 1.2vw, 1.2rem);
+  font-size: clamp(0.9rem, 1.4vw, 1.4rem);
   color: #fbbf24;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.2em;
+  font-weight: 600;
 }
 
 .countdown-ended {
