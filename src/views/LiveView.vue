@@ -52,6 +52,10 @@ const launchConfetti = () => {
 
   const randomInRange = (min, max) => Math.random() * (max - min) + min
 
+  const isMobile = window.innerWidth < 768
+  const particleMultiplier = isMobile ? 0.3 : 1
+  const intervalTime = isMobile ? 500 : 250
+
   const interval = setInterval(function() {
     const timeLeft = animationEnd - Date.now()
 
@@ -59,11 +63,11 @@ const launchConfetti = () => {
       return clearInterval(interval)
     }
 
-    const particleCount = 50 * (timeLeft / duration)
+    const particleCount = 50 * (timeLeft / duration) * particleMultiplier
     // since particles fall down, start a bit higher than random
     confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } })
     confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } })
-  }, 250)
+  }, intervalTime)
 }
 
 watch(votingUrl, generateQrCode)
