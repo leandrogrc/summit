@@ -1,12 +1,18 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { computed } from 'vue'
+
+const route = useRoute()
+const showHeader = computed(() => route.name !== 'live')
 </script>
 
 <template>
-  <header>
+  <header v-if="showHeader">
     <div class="wrapper">
       <nav>
-        <RouterLink to="/" class="logo">Prodap Summit</RouterLink>
+        <RouterLink to="/" class="logo">
+          <img src="/logo.png" alt="Prodap Summit" />
+        </RouterLink>
         <div class="links">
           <RouterLink to="/">Votar</RouterLink>
           <RouterLink to="/register">Participar</RouterLink>
@@ -43,12 +49,14 @@ nav {
 }
 
 .logo {
-  font-size: 1.5rem;
-  font-weight: 800;
-  background: linear-gradient(to right, var(--primary), var(--secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  display: flex;
+  align-items: center;
   text-decoration: none;
+}
+
+.logo img {
+  height: 40px;
+  width: auto;
 }
 
 .links {
@@ -65,8 +73,8 @@ nav {
 }
 
 @media (max-width: 480px) {
-  .logo {
-    font-size: 1.2rem;
+  .logo img {
+    height: 32px;
   }
   
   .links {

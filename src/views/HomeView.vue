@@ -4,8 +4,10 @@ import { storeToRefs } from 'pinia'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 
 const store = useCandidateStore()
-const { activeCandidate, hasVotedForActive, votingEndsAt } = storeToRefs(store)
+const { activeCandidate, hasVotedForActive, votingEndsAt, winnerCandidate } = storeToRefs(store)
 const { vote } = store
+
+import confetti from 'canvas-confetti'
 
 const selectedStars = ref(0)
 const hoverStars = ref(0)
@@ -38,6 +40,36 @@ watch(votingEndsAt, () => {
 onMounted(() => {
   updateTimer()
   timerInterval.value = setInterval(updateTimer, 1000)
+  if (winnerCandidate.value) {
+    launchConfetti()
+  }
+})
+
+const launchConfetti = () => {
+  const duration = 5 * 1000
+  const animationEnd = Date.now() + duration
+  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 2000 }
+
+  const randomInRange = (min, max) => Math.random() * (max - min) + min
+
+  const interval = setInterval(function() {
+    const timeLeft = animationEnd - Date.now()
+
+    if (timeLeft <= 0) {
+      return clearInterval(interval)
+    }
+
+    const particleCount = 50 * (timeLeft / duration)
+    // since particles fall down, start a bit higher than random
+    confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } })
+    confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } })
+  }, 250)
+}
+
+watch(winnerCandidate, (newVal) => {
+  if (newVal) {
+    launchConfetti()
+  }
 })
 
 onUnmounted(() => {
@@ -58,7 +90,36 @@ const handleVote = () => {
       <p class="live-indicator">🔴 AO VIVO</p>
     </div>
 
-    <div v-if="activeCandidate" class="active-container">
+    <div v-if="winnerCandidate" class="winner-screen" key="winner">
+      <div class="confetti-container"></div>
+      <div class="winner-content">
+        <div class="trophy-icon">🏆</div>
+        <h1 class="winner-title">VENCEDOR(A)</h1>
+        
+        <div class="winner-card">
+          <div class="winner-image-wrapper">
+            <img :src="winnerCandidate.photo || 'https://via.placeholder.com/800x800?text=No+Photo'" :alt="winnerCandidate.name" class="winner-image" />
+          </div>
+          <div class="winner-info">
+            <h2 class="winner-name">{{ winnerCandidate.name }}</h2>
+            <p class="winner-talent">{{ winnerCandidate.talent }}</p>
+            
+            <div class="winner-stats">
+              <div class="stat-box">
+                <span class="stat-value">{{ (winnerCandidate.totalStars / (winnerCandidate.votes || 1)).toFixed(1) }}</span>
+                <span class="stat-label">Média</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value">{{ winnerCandidate.votes }}</span>
+                <span class="stat-label">Votos</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else-if="activeCandidate" class="active-container">
       <div class="card active-card">
         <div class="card-image" :style="{ backgroundImage: `url(${activeCandidate.photo || 'https://via.placeholder.com/300?text=No+Photo'})` }"></div>
         <div class="card-content">
@@ -352,5 +413,145 @@ h2 {
   h1 {
     font-size: 1.3rem;
   }
+}
+
+/* Winner Screen Styles */
+.winner-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f172a;
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.winner-content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  padding: 1rem;
+  box-sizing: border-box;
+  animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.trophy-icon {
+  font-size: clamp(3rem, 8vh, 5rem);
+  margin-bottom: 1vh;
+  animation: float 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.5));
+}
+
+.winner-title {
+  font-size: clamp(2rem, 4vh, 3.5rem);
+  font-weight: 900;
+  color: #fbbf24;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 2vh;
+  text-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+  background: linear-gradient(to bottom, #fffbeb, #fbbf24);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-align: center;
+}
+
+.winner-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5vh;
+  width: 100%;
+  max-width: 400px;
+}
+
+.winner-image-wrapper {
+  width: clamp(150px, 25vh, 250px);
+  height: clamp(150px, 25vh, 250px);
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid #fbbf24;
+  box-shadow: 0 0 40px rgba(251, 191, 36, 0.6);
+  flex-shrink: 0;
+  margin-bottom: 1vh;
+}
+
+.winner-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.winner-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5vh;
+  text-align: center;
+}
+
+.winner-name {
+  font-size: clamp(1.8rem, 3.5vh, 2.5rem);
+  font-weight: 900;
+  color: white;
+  line-height: 1.1;
+  text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+
+.winner-talent {
+  font-size: clamp(1rem, 2vh, 1.5rem);
+  color: #fbbf24;
+  margin-bottom: 1.5vh;
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.winner-stats {
+  display: flex;
+  gap: 2rem;
+  margin-top: 1vh;
+}
+
+.stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-value {
+  font-size: clamp(1.5rem, 3vh, 2.5rem);
+  font-weight: 800;
+  color: white;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
+.stat-label {
+  font-size: clamp(0.7rem, 1.2vh, 1rem);
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-top: 0.3rem;
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+  100% { transform: translateY(0); }
 }
 </style>

@@ -102,8 +102,7 @@ onUnmounted(() => {
     <transition name="fade" mode="out-in">
       <div v-if="activeCandidate" class="content-wrapper" key="active">
         <!-- Background with blur effect -->
-        <div class="background-blur" :style="{ backgroundImage: backgroundImage }"></div>
-        <div class="overlay"></div>
+
         
         <div class="main-content">
           <div class="left-panel">
@@ -154,7 +153,7 @@ onUnmounted(() => {
         <div class="confetti-container"></div>
         <div class="winner-content">
           <div class="trophy-icon">🏆</div>
-          <h1 class="winner-title">VENCEDOR</h1>
+          <h1 class="winner-title">VENCEDOR(A)</h1>
           
           <div class="winner-card">
             <div class="winner-image-wrapper">
@@ -180,15 +179,17 @@ onUnmounted(() => {
       </div>
       
       <div v-else class="waiting-screen" key="waiting">
+        <div class="logo-container-centered">
+          <img src="/logo.png" alt="Prodap Summit" class="waiting-logo-centered" />
+          <p>Show de Talentos</p>
+        </div>
         <div class="waiting-content">
-          <div class="logo-container">
-            <h1>Prodap Summit</h1>
-            <p>Show de Talentos</p>
+          <div class="waiting-info">
+            <div class="loader-container">
+              <div class="loader"></div>
+            </div>
+            <p class="waiting-text">Aguardando o próximo candidato...</p>
           </div>
-          <div class="loader-container">
-            <div class="loader"></div>
-          </div>
-          <p class="waiting-text">Aguardando o próximo candidato...</p>
           
           <div v-if="qrCodeUrl" class="waiting-qr">
             <p>Prepare-se para votar:</p>
@@ -204,13 +205,16 @@ onUnmounted(() => {
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
 
 .live-view {
-  width: 100%;
-  height: 80vh;
-  background-color: #0f172a;
+  width: 100vw;
+  height: 100vh;
+  background-color: transparent;
   color: white;
   overflow: hidden;
   font-family: 'Outfit', sans-serif;
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
   box-sizing: border-box;
 }
 
@@ -279,32 +283,13 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: 4rem;
   box-sizing: border-box;
 }
 
-.background-blur {
-  position: absolute;
-  top: -10%;
-  left: -10%;
-  width: 120%;
-  height: 120%;
-  background-size: cover;
-  background-position: center;
-  filter: blur(60px) brightness(0.4);
-  z-index: 0;
-  opacity: 0.6;
-}
 
-.overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: radial-gradient(circle at 70% 50%, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.95) 100%);
-  z-index: 1;
-}
+
+
 
 .main-content {
   position: relative;
@@ -506,32 +491,57 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+  background: transparent;
+  gap: 2rem;
 }
 
 .waiting-content {
   text-align: center;
   animation: fadeIn 1s ease-out;
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  max-height: none;
+  gap: clamp(4rem, 8vw, 8rem); /* Increased gap */
+}
+
+.logo-container-centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.waiting-logo-centered {
+  height: clamp(100px, 15vh, 200px);
+  width: auto;
+  margin-bottom: 1rem;
+}
+
+.logo-container-centered p {
+  font-size: clamp(1.5rem, 2.5vw, 3rem);
+  color: #94a3b8;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.waiting-info {
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  max-height: 90vh;
-  gap: clamp(1rem, 3vh, 3rem); /* Responsive gap */
 }
 
-.logo-container h1 {
-  font-size: clamp(2.5rem, 5vw, 6rem); /* Responsive font size */
-  font-weight: 800;
-  background: linear-gradient(to right, #ec4899, #8b5cf6);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  margin-bottom: 0.5rem;
-  line-height: 1.1;
+.waiting-logo {
+  height: clamp(60px, 10vh, 120px);
+  width: auto;
+  margin-bottom: 1rem;
 }
 
 .logo-container p {
@@ -565,7 +575,7 @@ onUnmounted(() => {
 }
 
 .waiting-qr {
-  margin-top: clamp(1rem, 2vh, 2rem); /* Responsive margin */
+
   background: rgba(255, 255, 255, 0.05);
   padding: clamp(1rem, 1.5vh, 1.5rem); /* Responsive padding */
   border-radius: 1rem;
@@ -582,8 +592,8 @@ onUnmounted(() => {
 }
 
 .qr-code-waiting {
-  width: clamp(100px, 15vh, 180px); /* Responsive size based on height */
-  height: clamp(100px, 15vh, 180px); /* Responsive size based on height */
+  width: clamp(250px, 30vh, 400px); /* Increased size */
+  height: clamp(250px, 30vh, 400px); /* Increased size */
   border-radius: 0.5rem;
   background: white;
   padding: 0.5rem;
@@ -654,7 +664,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at center, #1e1b4b 0%, #000000 100%);
+  background: transparent;
   z-index: 1000;
   overflow: hidden;
 }
