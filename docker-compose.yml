@@ -21,12 +21,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.frontend
-      target: build-stage
-    volumes:
-      - ./src:/app/src
-      - ./public:/app/public
-      - ./index.html:/app/index.html
-      - ./vite.config.js:/app/vite.config.js
     environment:
       - VITE_API_TARGET=http://backend:3000
-    command: npm run dev
+    expose:
+      - "80"
