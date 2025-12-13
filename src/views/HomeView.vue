@@ -68,46 +68,7 @@ const handleVote = () => {
       <p class="live-indicator">🔴 AO VIVO</p>
     </div>
 
-    <div v-if="hasWinners" class="winner-screen" key="winner">
-      <div class="winner-content">
-        <img src="/logo.png" alt="Summit Logo" class="winner-logo" />
-        <h1 class="winner-title">{{ hasTie ? 'DESEMPATE' : 'CLASSIFICAÇÃO' }}</h1>
-        
-        <div class="ranking-list">
-          <div 
-            v-for="(candidate, index) in rankedCandidates" 
-            :key="candidate.id" 
-            class="ranking-item"
-            :class="{ 
-              'first-place': index === 0 && !hasTie,
-              'tied': isTied(candidate.id)
-            }"
-          >
-            <span class="position">{{ index + 1 }}º</span>
-            <div class="ranking-image-wrapper">
-              <img :src="candidate.photo || 'https://via.placeholder.com/100x100?text=?'" :alt="candidate.name" class="ranking-image" />
-            </div>
-            <div class="ranking-info">
-              <h3 class="ranking-name">{{ candidate.name }}</h3>
-              <p class="ranking-talent">{{ candidate.talent }}</p>
-            </div>
-            <div class="ranking-stats">
-              <div class="stat-mini">
-                <span class="stat-mini-value">{{ (candidate.totalStars / (candidate.votes || 1)).toFixed(1) }}</span>
-                <span class="stat-mini-label">Média</span>
-              </div>
-              <div class="stat-mini">
-                <span class="stat-mini-value">{{ candidate.votes }}</span>
-                <span class="stat-mini-label">Votos</span>
-              </div>
-            </div>
-            <span v-if="isTied(candidate.id)" class="tie-badge">EMPATE</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div v-else-if="activeCandidate" class="active-container">
+    <div v-if="activeCandidate" class="active-container">
       <div class="card active-card">
         <div class="card-image" :style="{ backgroundImage: `url(${activeCandidate.photo || 'https://via.placeholder.com/300?text=No+Photo'})` }"></div>
         <div class="card-content">
@@ -157,6 +118,45 @@ const handleVote = () => {
           
           <div class="stats">
             <p class="vote-count">{{ activeCandidate.votes }} voto(s)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div v-else-if="hasWinners" class="winner-screen" key="winner">
+      <div class="winner-content">
+        <img src="/logo.png" alt="Summit Logo" class="winner-logo" />
+        <h1 class="winner-title">{{ hasTie ? 'DESEMPATE' : 'CLASSIFICAÇÃO' }}</h1>
+        
+        <div class="ranking-list">
+          <div 
+            v-for="(candidate, index) in rankedCandidates" 
+            :key="candidate.id" 
+            class="ranking-item"
+            :class="{ 
+              'first-place': index === 0 && !hasTie,
+              'tied': isTied(candidate.id)
+            }"
+          >
+            <span class="position">{{ index + 1 }}º</span>
+            <div class="ranking-image-wrapper">
+              <img :src="candidate.photo || 'https://via.placeholder.com/100x100?text=?'" :alt="candidate.name" class="ranking-image" />
+            </div>
+            <div class="ranking-info">
+              <h3 class="ranking-name">{{ candidate.name }}</h3>
+              <p class="ranking-talent">{{ candidate.talent }}</p>
+            </div>
+            <div class="ranking-stats">
+              <div class="stat-mini">
+                <span class="stat-mini-value">{{ (candidate.totalStars / (candidate.votes || 1)).toFixed(1) }}</span>
+                <span class="stat-mini-label">Média</span>
+              </div>
+              <div class="stat-mini">
+                <span class="stat-mini-value">{{ candidate.votes }}</span>
+                <span class="stat-mini-label">Votos</span>
+              </div>
+            </div>
+            <span v-if="isTied(candidate.id)" class="tie-badge">EMPATE</span>
           </div>
         </div>
       </div>
