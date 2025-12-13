@@ -278,6 +278,26 @@ export const useCandidateStore = defineStore('candidates', () => {
   // Start polling
   startPolling()
 
+  async function deleteCandidate(id) {
+    try {
+      const response = await fetch(`/api/candidates/${id}`, {
+        method: 'DELETE'
+      })
+      if (response.ok) {
+        // Remove from local array
+        const index = candidates.value.findIndex(c => c.id === id)
+        if (index !== -1) {
+          candidates.value.splice(index, 1)
+        }
+        return true
+      }
+      return false
+    } catch (error) {
+      console.error('Failed to delete candidate:', error)
+      return false
+    }
+  }
+
   return { 
     candidates, 
     sortedCandidates, 
@@ -295,6 +315,7 @@ export const useCandidateStore = defineStore('candidates', () => {
     setActiveCandidate,
     declareWinners,
     setVotingUrl,
-    resetVotes
+    resetVotes,
+    deleteCandidate
   }
 })

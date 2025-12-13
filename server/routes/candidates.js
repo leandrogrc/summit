@@ -22,4 +22,30 @@ router.post('/', (req, res) => {
   res.json(newCandidate);
 });
 
+router.delete('/:id', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const db = readDb();
+  
+  const index = db.candidates.findIndex(c => c.id === id);
+  if (index === -1) {
+    return res.status(404).json({ error: 'Candidate not found' });
+  }
+  
+  // Remove from candidates array
+  db.candidates.splice(index, 1);
+  
+  // Also remove from rankedCandidateIds if present
+  if (db.rankedCandidateIds) {
+    db.rankedCandidateIds = db.rankedCandidateIds.filter(cid => cid !== id);
+  }
+  
+  // Also remove from tiedCandidateIds if present
+  if (db.tiedCandidateIds) {
+    db.tiedCandidateIds = db.tiedCandidateIds.filter(cid => cid !== id);
+  }
+  
+  writeDb(db);
+  res.json({ success: true, id });
+});
+
 export default router;

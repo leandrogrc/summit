@@ -7,7 +7,7 @@ import { storeToRefs } from 'pinia'
 const router = useRouter()
 const store = useCandidateStore()
 const { candidates, activeCandidateId, votingUrl, hasVotedForActive, hasTie, tiedCandidateIds } = storeToRefs(store)
-const { setActiveCandidate, setVotingUrl, resetVotes, declareWinners, vote } = store
+const { setActiveCandidate, setVotingUrl, resetVotes, declareWinners, vote, deleteCandidate } = store
 
 const selectedStars = ref(0)
 const hoverStars = ref(0)
@@ -53,6 +53,19 @@ async function saveUrl() {
 function logout() {
   localStorage.removeItem('admin_token')
   router.push('/admin')
+}
+
+async function handleDelete(id, name) {
+  if (!confirm(`Tem certeza que deseja excluir o candidato "${name}"?`)) {
+    return
+  }
+  
+  const success = await deleteCandidate(id)
+  if (success) {
+    alert('Candidato excluído com sucesso!')
+  } else {
+    alert('Erro ao excluir candidato.')
+  }
 }
 
 async function declareWinnersHandler() {
@@ -222,6 +235,13 @@ async function declareWinnersHandler() {
             Iniciar Votação
           </button>
           <span v-else class="active-badge">Em Andamento</span>
+          <button 
+            @click="handleDelete(candidate.id, candidate.name)"
+            class="delete-btn"
+            :disabled="candidate.id === activeCandidateId"
+          >
+            🗑️
+          </button>
         </div>
       </div>
     </div>
@@ -413,5 +433,25 @@ input {
   border-radius: 0.5rem;
   text-align: center;
   font-weight: 500;
+}
+
+.delete-btn {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.delete-btn:hover:not(:disabled) {
+  background: #ef4444;
+  color: white;
+}
+
+.delete-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
 }
 </style>
