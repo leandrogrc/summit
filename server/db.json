@@ -1,9 +1,52 @@
 {
   "candidates": [
-
+    {
+      "id": 1765643892585,
+      "votes": 3,
+      "totalStars": 3,
+      "voteVersion": 4,
+      "name": "C1",
+      "talent": "c1",
+      "photo": ""
+    },
+    {
+      "id": 1765643989083,
+      "votes": 3,
+      "totalStars": 6,
+      "voteVersion": 4,
+      "name": "C2",
+      "talent": "c2",
+      "photo": ""
+    },
+    {
+      "id": 1765644077897,
+      "votes": 3,
+      "totalStars": 9,
+      "voteVersion": 3,
+      "name": "C3",
+      "talent": "c3",
+      "photo": ""
+    },
+    {
+      "id": 1765644084943,
+      "votes": 3,
+      "totalStars": 12,
+      "voteVersion": 2,
+      "name": "C4",
+      "talent": "c4",
+      "photo": ""
+    }
   ],
   "activeCandidateId": null,
   "votingUrl": "http://172.19.0.1",
   "votingEndsAt": null,
+  "rankedCandidateIds": [
+    1765644084943,
+    1765644077897,
+    1765643989083,
+    1765643892585
+  ],
+  "hasTie": false,
+  "tiedCandidateIds": [],
   "winnerCandidateId": null
 }

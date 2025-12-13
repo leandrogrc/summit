@@ -8,7 +8,15 @@ const DB_FILE = path.join(__dirname, 'db.json');
 
 // Initialize DB if not exists
 if (!fs.existsSync(DB_FILE)) {
-  fs.writeFileSync(DB_FILE, JSON.stringify({ candidates: [], activeCandidateId: null, winnerCandidateId: null, votingUrl: '', votingEndsAt: null }, null, 2));
+  fs.writeFileSync(DB_FILE, JSON.stringify({ 
+    candidates: [], 
+    activeCandidateId: null, 
+    rankedCandidateIds: [],
+    hasTie: false,
+    tiedCandidateIds: [],
+    votingUrl: '', 
+    votingEndsAt: null 
+  }, null, 2));
 }
 
 // In-memory cache
@@ -23,7 +31,14 @@ export const readDb = () => {
     const data = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
     // Ensure fields exist in legacy DBs
     if (data.activeCandidateId === undefined) data.activeCandidateId = null;
-    if (data.winnerCandidateId === undefined) data.winnerCandidateId = null;
+    // Migrate from old winnerCandidateId to new rankedCandidateIds
+    if (data.winnerCandidateId !== undefined) {
+      data.rankedCandidateIds = data.winnerCandidateId ? [data.winnerCandidateId] : [];
+      delete data.winnerCandidateId;
+    }
+    if (data.rankedCandidateIds === undefined) data.rankedCandidateIds = [];
+    if (data.hasTie === undefined) data.hasTie = false;
+    if (data.tiedCandidateIds === undefined) data.tiedCandidateIds = [];
     if (data.votingUrl === undefined) data.votingUrl = '';
     if (data.votingEndsAt === undefined) data.votingEndsAt = null;
     
@@ -38,7 +53,7 @@ export const readDb = () => {
     return data;
   } catch (err) {
     console.error('Error reading DB:', err);
-    return { candidates: [], activeCandidateId: null, winnerCandidateId: null, votingUrl: '', votingEndsAt: null };
+    return { candidates: [], activeCandidateId: null, rankedCandidateIds: [], hasTie: false, tiedCandidateIds: [], votingUrl: '', votingEndsAt: null };
   }
 };
 

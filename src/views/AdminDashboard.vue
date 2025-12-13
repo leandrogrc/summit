@@ -6,8 +6,8 @@ import { storeToRefs } from 'pinia'
 
 const router = useRouter()
 const store = useCandidateStore()
-const { candidates, activeCandidateId, votingUrl, hasVotedForActive } = storeToRefs(store)
-const { setActiveCandidate, setVotingUrl, resetVotes, setWinner, vote } = store
+const { candidates, activeCandidateId, votingUrl, hasVotedForActive, hasTie, tiedCandidateIds } = storeToRefs(store)
+const { setActiveCandidate, setVotingUrl, resetVotes, declareWinners, vote } = store
 
 const selectedStars = ref(0)
 const hoverStars = ref(0)
@@ -55,13 +55,13 @@ function logout() {
   router.push('/admin')
 }
 
-async function declareWinner() {
+async function declareWinnersHandler() {
   if (candidates.value.length === 0) {
     alert('Nenhum candidato cadastrado.')
     return
   }
 
-  if (!window.confirm('Tem certeza que deseja declarar o vencedor?')) {
+  if (!window.confirm('Tem certeza que deseja declarar os vencedores?')) {
     return
   }
 
@@ -77,37 +77,61 @@ async function declareWinner() {
     return b.votes - a.votes
   })
 
-  const topCandidate = candidatesWithStats[0]
+  // Group candidates by their average and votes (detect ALL ties at any position)
+  const groups = []
+  let currentGroup = [candidatesWithStats[0]]
   
-  // Check for ties
-  // A tie exists if another candidate has the same average AND same votes
-  const tiedCandidates = candidatesWithStats.filter(c => 
-    c.id !== topCandidate.id && 
-    c.average === topCandidate.average && 
-    c.votes === topCandidate.votes
-  )
+  for (let i = 1; i < candidatesWithStats.length; i++) {
+    const prev = candidatesWithStats[i - 1]
+    const curr = candidatesWithStats[i]
+    
+    if (curr.average === prev.average && curr.votes === prev.votes) {
+      currentGroup.push(curr)
+    } else {
+      groups.push(currentGroup)
+      currentGroup = [curr]
+    }
+  }
+  groups.push(currentGroup)
 
-  if (tiedCandidates.length > 0) {
-    const allTied = [topCandidate, ...tiedCandidates]
-    const names = allTied.map(c => c.name).join(', ')
-    const confirmTiebreaker = confirm(`Empate detectado entre: ${names} (Média: ${topCandidate.average.toFixed(1)}, Votos: ${topCandidate.votes}).\n\nDeseja iniciar um desempate? Isso irá ZERAR os votos destes candidatos para uma nova votação.`)
+  // Find ALL groups that have ties (more than one candidate)
+  const allTiedGroups = groups.filter(g => g.length > 1)
+  
+  if (allTiedGroups.length > 0) {
+    // Get all tied candidates from all tied groups
+    const allTiedCandidates = allTiedGroups.flat()
+    const names = allTiedCandidates.map(c => c.name).join(', ')
+    
+    // Build description of tied positions
+    const tieDescriptions = allTiedGroups.map(group => {
+      const pos = candidatesWithStats.indexOf(group[0]) + 1
+      return `${pos}º lugar: ${group.map(c => c.name).join(', ')} (Média: ${group[0].average.toFixed(1)}, Votos: ${group[0].votes})`
+    }).join('\n')
+    
+    const confirmTiebreaker = confirm(
+      `Empates detectados:\n${tieDescriptions}\n\n` +
+      `Deseja iniciar um desempate? Isso irá ZERAR os votos apenas dos candidatos empatados para uma nova votação.`
+    )
     
     if (confirmTiebreaker) {
-      const idsToReset = allTied.map(c => c.id)
-      const success = await resetVotes(idsToReset)
+      const tiedIds = allTiedCandidates.map(c => c.id)
+      const success = await resetVotes(tiedIds)
       if (success) {
-        alert('Votos resetados com sucesso! Você pode iniciar a votação para os candidatos empatados agora.')
+        // DON'T call declareWinners - let the admin start voting for tied candidates
+        // This allows the voting screen to appear when admin starts a vote
+        alert('Votos dos candidatos empatados foram resetados!\n\nAgora você pode iniciar a votação para cada candidato empatado.')
       } else {
         alert('Erro ao resetar votos.')
       }
     }
   } else {
-    // Declare winner in backend
-    const success = await setWinner(topCandidate.id)
+    // No ties - declare final ranking
+    const rankedIds = candidatesWithStats.map(c => c.id)
+    const success = await declareWinners(rankedIds, false, [])
     if (success) {
-      alert(`🏆 VENCEDOR: ${topCandidate.name}\n⭐ Média: ${topCandidate.average.toFixed(1)}\n🗳️ Votos: ${topCandidate.votes}`)
+      alert(`🏆 Classificação Final Declarada!\n\n${candidatesWithStats.slice(0, 3).map((c, i) => `${i + 1}º ${c.name} (Média: ${c.average.toFixed(1)}, Votos: ${c.votes})`).join('\n')}`)
     } else {
-      alert('Erro ao declarar vencedor.')
+      alert('Erro ao declarar vencedores.')
     }
   }
 }
@@ -175,8 +199,8 @@ async function declareWinner() {
         <button v-if="activeCandidateId" @click="setActiveCandidate(null)" class="stop-btn">
           Parar Votação
         </button>
-        <button v-else @click="declareWinner" class="winner-btn">
-          🏆 Declarar Vencedor
+        <button v-else @click="declareWinnersHandler" class="winner-btn">
+          🏆 Declarar Vencedores
         </button>
       </div>
     </div>

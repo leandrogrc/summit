@@ -4,10 +4,8 @@ import { storeToRefs } from 'pinia'
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 
 const store = useCandidateStore()
-const { activeCandidate, hasVotedForActive, votingEndsAt, winnerCandidate } = storeToRefs(store)
+const { activeCandidate, hasVotedForActive, votingEndsAt, rankedCandidates, hasTie, tiedCandidateIds } = storeToRefs(store)
 const { vote } = store
-
-
 
 const selectedStars = ref(0)
 const hoverStars = ref(0)
@@ -23,6 +21,16 @@ const averageRating = computed(() => {
 const isVotingDisabled = computed(() => {
   return hasVotedForActive.value || timeLeft.value <= 0
 })
+
+// Check if there are ranked winners
+const hasWinners = computed(() => {
+  return rankedCandidates.value && rankedCandidates.value.length > 0
+})
+
+// Helper to check if a candidate is tied
+const isTied = (candidateId) => {
+  return tiedCandidateIds.value && tiedCandidateIds.value.includes(candidateId)
+}
 
 const updateTimer = () => {
   if (votingEndsAt.value) {
@@ -40,12 +48,7 @@ watch(votingEndsAt, () => {
 onMounted(() => {
   updateTimer()
   timerInterval.value = setInterval(updateTimer, 1000)
-
 })
-
-
-
-
 
 onUnmounted(() => {
   if (timerInterval.value) clearInterval(timerInterval.value)
@@ -65,30 +68,40 @@ const handleVote = () => {
       <p class="live-indicator">🔴 AO VIVO</p>
     </div>
 
-    <div v-if="winnerCandidate" class="winner-screen" key="winner">
-
+    <div v-if="hasWinners" class="winner-screen" key="winner">
       <div class="winner-content">
         <img src="/logo.png" alt="Summit Logo" class="winner-logo" />
-        <h1 class="winner-title">VENCEDOR(A) do show de talentos</h1>
+        <h1 class="winner-title">{{ hasTie ? 'DESEMPATE' : 'CLASSIFICAÇÃO' }}</h1>
         
-        <div class="winner-card">
-          <div class="winner-image-wrapper">
-            <img :src="winnerCandidate.photo || 'https://via.placeholder.com/800x800?text=No+Photo'" :alt="winnerCandidate.name" class="winner-image" />
-          </div>
-          <div class="winner-info">
-            <h2 class="winner-name">{{ winnerCandidate.name }}</h2>
-            <p class="winner-talent">{{ winnerCandidate.talent }}</p>
-            
-            <div class="winner-stats">
-              <div class="stat-box">
-                <span class="stat-value">{{ (winnerCandidate.totalStars / (winnerCandidate.votes || 1)).toFixed(1) }}</span>
-                <span class="stat-label">Média</span>
+        <div class="ranking-list">
+          <div 
+            v-for="(candidate, index) in rankedCandidates" 
+            :key="candidate.id" 
+            class="ranking-item"
+            :class="{ 
+              'first-place': index === 0 && !hasTie,
+              'tied': isTied(candidate.id)
+            }"
+          >
+            <span class="position">{{ index + 1 }}º</span>
+            <div class="ranking-image-wrapper">
+              <img :src="candidate.photo || 'https://via.placeholder.com/100x100?text=?'" :alt="candidate.name" class="ranking-image" />
+            </div>
+            <div class="ranking-info">
+              <h3 class="ranking-name">{{ candidate.name }}</h3>
+              <p class="ranking-talent">{{ candidate.talent }}</p>
+            </div>
+            <div class="ranking-stats">
+              <div class="stat-mini">
+                <span class="stat-mini-value">{{ (candidate.totalStars / (candidate.votes || 1)).toFixed(1) }}</span>
+                <span class="stat-mini-label">Média</span>
               </div>
-              <div class="stat-box">
-                <span class="stat-value">{{ winnerCandidate.votes }}</span>
-                <span class="stat-label">Votos</span>
+              <div class="stat-mini">
+                <span class="stat-mini-value">{{ candidate.votes }}</span>
+                <span class="stat-mini-label">Votos</span>
               </div>
             </div>
+            <span v-if="isTied(candidate.id)" class="tie-badge">EMPATE</span>
           </div>
         </div>
       </div>
@@ -515,6 +528,147 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 0.2em;
   margin-top: 0.3rem;
+}
+
+/* Ranking List Styles - Mobile Optimized */
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 500px;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.ranking-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 0.75rem;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.ranking-item.first-place {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(251, 191, 36, 0.05));
+  border-color: #fbbf24;
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.3);
+}
+
+.ranking-item.tied {
+  border-color: #ef4444;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.05));
+  animation: pulse 2s infinite;
+}
+
+.position {
+  font-size: clamp(1.2rem, 2.5vh, 1.8rem);
+  font-weight: 800;
+  color: #fbbf24;
+  min-width: 2.5rem;
+  text-align: center;
+}
+
+.ranking-item.first-place .position {
+  font-size: clamp(1.5rem, 3vh, 2rem);
+  text-shadow: 0 0 15px rgba(251, 191, 36, 0.5);
+}
+
+.ranking-image-wrapper {
+  width: clamp(40px, 7vh, 60px);
+  height: clamp(40px, 7vh, 60px);
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  flex-shrink: 0;
+}
+
+.ranking-item.first-place .ranking-image-wrapper {
+  width: clamp(50px, 8vh, 70px);
+  height: clamp(50px, 8vh, 70px);
+  border-color: #fbbf24;
+  box-shadow: 0 0 15px rgba(251, 191, 36, 0.4);
+}
+
+.ranking-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ranking-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ranking-name {
+  font-size: clamp(0.9rem, 1.8vh, 1.2rem);
+  font-weight: 700;
+  color: white;
+  margin: 0 0 0.15rem 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ranking-item.first-place .ranking-name {
+  font-size: clamp(1rem, 2vh, 1.4rem);
+  color: #fbbf24;
+}
+
+.ranking-talent {
+  font-size: clamp(0.7rem, 1.2vh, 0.9rem);
+  color: #94a3b8;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ranking-stats {
+  display: flex;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.stat-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-mini-value {
+  font-size: clamp(0.9rem, 1.6vh, 1.2rem);
+  font-weight: 800;
+  color: white;
+}
+
+.stat-mini-label {
+  font-size: clamp(0.5rem, 0.9vh, 0.7rem);
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tie-badge {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #ef4444;
+  color: white;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.4rem;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  animation: pulse 1.5s infinite;
 }
 
 @keyframes popIn {

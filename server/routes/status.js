@@ -15,7 +15,9 @@ router.get('/', (req, res) => {
 
   res.json({ 
     activeCandidateId: db.activeCandidateId,
-    winnerCandidateId: db.winnerCandidateId,
+    rankedCandidateIds: db.rankedCandidateIds || [],
+    hasTie: db.hasTie || false,
+    tiedCandidateIds: db.tiedCandidateIds || [],
     votingUrl: db.votingUrl,
     votingEndsAt: db.votingEndsAt
   });

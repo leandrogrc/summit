@@ -34,19 +34,24 @@ router.post('/active', (req, res) => {
 });
 
 router.post('/winner', (req, res) => {
-  const { id } = req.body;
+  const { rankedCandidateIds, hasTie, tiedCandidateIds } = req.body;
   const db = readDb();
-  db.winnerCandidateId = id;
   
-  // If declaring a winner, ensure no active candidate
-  if (id) {
+  db.rankedCandidateIds = rankedCandidateIds || [];
+  db.hasTie = hasTie || false;
+  db.tiedCandidateIds = tiedCandidateIds || [];
+  
+  // If declaring winners, ensure no active candidate
+  if (rankedCandidateIds && rankedCandidateIds.length > 0) {
     db.activeCandidateId = null;
     db.votingEndsAt = null;
   }
   
   writeDb(db);
   res.json({ 
-    winnerCandidateId: id
+    rankedCandidateIds: db.rankedCandidateIds,
+    hasTie: db.hasTie,
+    tiedCandidateIds: db.tiedCandidateIds
   });
 });
 

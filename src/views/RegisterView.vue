@@ -117,7 +117,10 @@ async function submit() {
 
   if (success) {
     alert('Candidato cadastrado com sucesso!')
-    router.push('/')
+    // Clear form inputs
+    form.value = { name: '', talent: '', photo: '' }
+    previewUrl.value = null
+    router.push('/register')
   }
 }
 </script>

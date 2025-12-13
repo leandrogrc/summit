@@ -4,7 +4,9 @@ import { defineStore } from 'pinia'
 export const useCandidateStore = defineStore('candidates', () => {
   const candidates = ref([])
   const activeCandidateId = ref(null)
-  const winnerCandidateId = ref(null)
+  const rankedCandidateIds = ref([])
+  const hasTie = ref(false)
+  const tiedCandidateIds = ref([])
   const votingUrl = ref('')
   const votingEndsAt = ref(null)
   
@@ -35,8 +37,11 @@ export const useCandidateStore = defineStore('candidates', () => {
     return candidates.value.find(c => c.id === activeCandidateId.value)
   })
 
-  const winnerCandidate = computed(() => {
-    return candidates.value.find(c => c.id === winnerCandidateId.value)
+  // Returns array of ranked candidates (full objects)
+  const rankedCandidates = computed(() => {
+    return rankedCandidateIds.value
+      .map(id => candidates.value.find(c => c.id === id))
+      .filter(Boolean)
   })
 
   const hasVotedForActive = computed(() => {
@@ -65,7 +70,9 @@ export const useCandidateStore = defineStore('candidates', () => {
       if (response.ok) {
         const data = await response.json()
         activeCandidateId.value = data.activeCandidateId
-        winnerCandidateId.value = data.winnerCandidateId
+        rankedCandidateIds.value = data.rankedCandidateIds || []
+        hasTie.value = data.hasTie || false
+        tiedCandidateIds.value = data.tiedCandidateIds || []
         votingUrl.value = data.votingUrl || ''
         votingEndsAt.value = data.votingEndsAt
       }
@@ -168,20 +175,26 @@ export const useCandidateStore = defineStore('candidates', () => {
     }
   }
 
-  async function setWinner(id) {
+  async function declareWinners(rankedIds, hasTieFlag = false, tiedIds = []) {
     try {
       const response = await fetch('/api/admin/winner', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ id })
+        body: JSON.stringify({ 
+          rankedCandidateIds: rankedIds, 
+          hasTie: hasTieFlag, 
+          tiedCandidateIds: tiedIds 
+        })
       })
       if (response.ok) {
         const data = await response.json()
-        winnerCandidateId.value = data.winnerCandidateId
-        // If we set a winner, active candidate is cleared on backend, so clear it here too immediately
-        if (id) {
+        rankedCandidateIds.value = data.rankedCandidateIds
+        hasTie.value = data.hasTie
+        tiedCandidateIds.value = data.tiedCandidateIds
+        // Clear active candidate when declaring winners
+        if (rankedIds && rankedIds.length > 0) {
           activeCandidateId.value = null
           votingEndsAt.value = null
         }
@@ -189,7 +202,7 @@ export const useCandidateStore = defineStore('candidates', () => {
       }
       return false
     } catch (error) {
-      console.error('Failed to set winner:', error)
+      console.error('Failed to declare winners:', error)
       return false
     }
   }
@@ -270,15 +283,17 @@ export const useCandidateStore = defineStore('candidates', () => {
     sortedCandidates, 
     activeCandidateId,
     activeCandidate,
-    winnerCandidateId,
-    winnerCandidate,
+    rankedCandidateIds,
+    rankedCandidates,
+    hasTie,
+    tiedCandidateIds,
     hasVotedForActive,
     votingUrl,
     votingEndsAt,
     addCandidate, 
     vote,
     setActiveCandidate,
-    setWinner,
+    declareWinners,
     setVotingUrl,
     resetVotes
   }
